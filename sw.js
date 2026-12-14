@@ -1,6 +1,8 @@
 // Guarda la app para que funcione sin conexión. Sube el número de versión al cambiar index.html.
-const CACHE = 'mis-entrenos-v3';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'mis-entrenos-v4';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+  'fonts/barlow-400.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2',
+  'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -11,7 +13,7 @@ self.addEventListener('activate', e => {
 });
 
 // Solo se guarda una respuesta buena: un error de la web (404, 500…) nunca sustituye la copia guardada.
-const save = (key, r) => { if (r.ok || r.type === 'opaque') caches.open(CACHE).then(c => c.put(key, r.clone())); };
+const save = (key, r) => { if (r.ok) caches.open(CACHE).then(c => c.put(key, r.clone())); };
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -26,10 +28,10 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Lo demás (iconos, tipografías): la copia guardada, y se actualiza por detrás.
-  if (url.origin === location.origin || url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com')) {
+  if (url.origin === location.origin) {
     e.respondWith(caches.match(req).then(hit => {
       const net = fetch(req).then(r => {
-        if (r.ok || r.type === 'opaque') { save(req, r); return r; }
+        if (r.ok) { save(req, r); return r; }
         return hit || r;
       }).catch(() => hit || Response.error());
       return hit || net;

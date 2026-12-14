@@ -9,9 +9,13 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Mis entrenos</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-600.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(fonts/barlow-700.woff2) format('woff2')}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format('woff2')}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format('woff2')}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0f1e);--ink:light-dark(#10162b,#eef1f8);--mut:light-dark(#596176,#9ba4ba);--line:light-dark(#dce1ec,#252e48);--card:light-dark(#ffffff,#111a31);--soft:light-dark(#edf1fb,#172140);--band:light-dark(#1239a6,#0e2775);--acc:#e5262b;--ok:light-dark(#1239a6,#5b86ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -237,7 +241,7 @@ const CARDIO=['Cinta de correr','Caminar en cinta','Bicicleta estática','Spinni
 TPL['Cardio']=['Cinta de correr','Bicicleta estática','Elíptica'];
 const EXTRA=['Hip thrust','Curl martillo','Press francés','Aperturas con mancuernas','Cruce de poleas','Remo con mancuerna','Extensión de cuádriceps','Abductores','Crunch en polea','Elevaciones de piernas','Press Arnold','Pájaros','Peso muerto sumo','Sentadilla búlgara','Press de hombro en máquina'];
 
-let W=new Map(), B=new Map(), mode='loading', dbRef=null, base='', bbase='';
+let W=new Map(), B=new Map();
 const blank=()=>({date:today(),title:'',notes:'',mins:'',exercises:[]});
 let draft=ls.get('gym.draft',null)||blank();
 const saveDraft=()=>ls.set('gym.draft',draft);
@@ -267,42 +271,15 @@ function setSub(){
  const where='guardado en este dispositivo';
  $('#sub').textContent=`${a} ${a===1?'entreno':'entrenos'} esta semana · ${b} este mes · ${where}`;
 }
-async function putBody(e){
- B.set(e.date,e);renderBody();
- if(mode==='db'){try{await dbRef.doc(bbase+'/'+e.date).set(e)}catch(x){toast('No se pudo guardar el peso.')}}
- else ls.set('gym.body',Object.fromEntries(B));
-}
-async function removeBody(d){
- B.delete(d);renderBody();
- if(mode==='db'){try{await dbRef.doc(bbase+'/'+d).delete()}catch(x){toast('No se pudo borrar.')}}
- else ls.set('gym.body',Object.fromEntries(B));
-}
+/* Todo se guarda en este dispositivo (localStorage). */
 function persistLocal(){ls.set('gym.workouts',Object.fromEntries(W))}
-async function put(w){
- W.set(w.id,w);renderAll();
- if(mode==='db'){try{await dbRef.doc(base+'/'+w.id).set(w)}catch(e){toast('No se pudo guardar. Revisa la conexión.')}}
- else persistLocal();
-}
-async function remove(id){
- W.delete(id);renderAll();
- if(mode==='db'){try{await dbRef.doc(base+'/'+id).delete()}catch(e){toast('No se pudo borrar.')}}
- else persistLocal();
-}
-function useLocal(){
- if(mode==='db')return;
- mode='local';W=new Map(Object.entries(ls.get('gym.workouts',{})));B=new Map(Object.entries(ls.get('gym.body',{})));renderAll();
-}
-/* entries saved in this browser before the account was reachable move to the account once */
-async function migrate(lsKey,have,path){
- const loc=ls.get(lsKey,null);if(!loc)return;
- const todo=Object.entries(loc).filter(([k,v])=>v&&typeof v==='object'&&!have.has(k));
- try{for(const [k,v] of todo)await dbRef.doc(path+'/'+k).set(v);
-  ls.set(lsKey+'.bak',loc);try{localStorage.removeItem(lsKey)}catch{}
-  if(todo.length&&lsKey==='gym.workouts')toast(todo.length+' entrenos guardados en el navegador se han pasado a tu cuenta.');
- }catch(e){}
-}
+function persistBody(){ls.set('gym.body',Object.fromEntries(B))}
+function put(w){W.set(w.id,w);persistLocal();renderAll()}
+function remove(id){W.delete(id);persistLocal();renderAll()}
+function putBody(e){B.set(e.date,e);persistBody();renderBody()}
+function removeBody(d){B.delete(d);persistBody();renderBody()}
 async function initStore(){
- useLocal();
+ W=new Map(Object.entries(ls.get('gym.workouts',{})));B=new Map(Object.entries(ls.get('gym.body',{})));renderAll();
  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch{}
 }
 
@@ -429,7 +406,6 @@ const toDraft=(x,keep)=>isC(x)?{name:x.name,type:'cardio',sets:(x.sets||[]).map(
  :{name:x.name,type:'strength',sets:(x.sets||[]).map(s=>({kg:String(s.kg??''),reps:String(s.reps??''),done:keep&&!!s.done}))};
 function renderHist(){
  const q=key($('#q').value);
- if(mode==='loading'){$('#hist').innerHTML='<p class="empty">Cargando…</p>';return}
  const all=list().filter(w=>!q||key(w.title).includes(q)||(w.exercises||[]).some(x=>key(x.name).includes(q))||key(w.notes).includes(q));
  if(!all.length){$('#hist').innerHTML=`<p class="empty">${W.size?'Nada coincide con la búsqueda.':'Aún no has guardado ningún entreno. Ve a Registrar para apuntar el primero.'}</p>`;return}
  let mon='',h='';
@@ -516,7 +492,7 @@ function importText(t){
  for(const w of ws)if(w&&w.id&&Array.isArray(w.exercises)){if(!W.has(w.id))nw++;W.set(String(w.id),w)}
  for(const e of bs)if(e&&e.date&&num(e.kg)>0){if(!B.has(e.date))nb++;B.set(String(e.date),e)}
  if(!ws.length&&!bs.length){toast('La copia no tiene entrenos ni pesos.');return}
- persistLocal();ls.set('gym.body',Object.fromEntries(B));renderAll();
+ persistLocal();persistBody();renderAll();
  $('#copyMsg').textContent='Importado: '+nw+' entrenos nuevos y '+nb+' pesos nuevos (los que ya tenías se han actualizado).';
 }
 $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(f)importText(await f.text());e.target.value=''});
