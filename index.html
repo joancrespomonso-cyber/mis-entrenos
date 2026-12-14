@@ -73,7 +73,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-botto
 #kcalBox h3{margin-top:22px}
 .bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:flex-end;margin:16px -16px 0}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
-#toast button{background:transparent;color:inherit;border-color:currentColor;min-height:36px}
+#toast span{flex:1}#toast button{flex:none;background:transparent;color:inherit;border-color:currentColor;min-height:36px}
 #toast[hidden]{display:none}
 .wk{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--card)}
 .wkh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
@@ -112,6 +112,13 @@ td.r,th.r{text-align:right}
 #pasteBox{margin-top:12px}
 #bwrap{background:var(--soft);border-radius:14px;padding:8px}
 #bchart{display:block;width:100%}
+details{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+details[open]{padding-bottom:12px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#bmet button[aria-pressed=true]{background:var(--band);color:#fff}
+.rpe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:480px}
+.rpe button{padding:0}
+.rpe button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 #bchart text{font:13px Barlow,sans-serif;fill:var(--mut)}
 #bchart .gl{stroke:var(--line)}
 #bchart .ln{fill:none;stroke:var(--ok);stroke-width:2.5;stroke-linejoin:round}
@@ -134,7 +141,7 @@ td.r,th.r{text-align:right}
 <a href="#registrar" data-v="registrar">Registrar</a>
 <a href="#historial" data-v="historial">Historial</a>
 <a href="#progreso" data-v="progreso">Progreso</a>
-<a href="#peso" data-v="peso">Peso</a>
+<a href="#peso" data-v="peso">Cuerpo</a>
 </nav>
 </div></header>
 
@@ -156,7 +163,10 @@ td.r,th.r{text-align:right}
 <div id="exs"></div>
 <div class="adds"><button class="add" id="addEx">+ Añadir ejercicio</button><button class="add" id="addCa">+ Añadir cardio</button></div>
 <div id="kcalBox">
-<h3>Calorías</h3>
+<h3>Esfuerzo y calorías</h3>
+<label>¿Cuánto te ha costado? (1 = nada, 10 = al límite)</label>
+<div class="rpe" id="e-rpe" role="group" aria-label="Esfuerzo percibido"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button><button data-v="10">10</button></div>
+<label style="margin-top:14px">Intensidad de la parte de fuerza</label>
 <div class="seg" id="e-int" role="group" aria-label="Intensidad de la parte de fuerza"><button data-v="suave">Suave</button><button data-v="normal">Normal</button><button data-v="intenso">Intenso</button></div>
 <p class="last" id="e-sug"></p>
 <div class="grid"><div><label for="e-watch">Calorías del reloj (opcional)</label><input id="e-watch" inputmode="numeric" placeholder="Ej. 420" maxlength="5"></div></div>
@@ -176,25 +186,48 @@ td.r,th.r{text-align:right}
 </section>
 
 <section id="v-peso" hidden>
-<h2>Peso corporal</h2>
-<form id="bform" class="grid">
+<h2>Cuerpo</h2>
+<form id="bform">
+<div class="grid">
 <div><label for="b-date">Fecha</label><input id="b-date" type="date"></div>
 <div><label for="b-kg">Peso (kg)</label><input id="b-kg" inputmode="decimal" placeholder="75,0" maxlength="6"></div>
-<div><label for="b-note">Nota</label><input id="b-note" placeholder="En ayunas, después de entrenar…" maxlength="80"></div>
-<div class="wide"><button class="pri" id="b-save" type="submit">Guardar peso</button></div>
+<div><label for="b-fat">Grasa corporal (%)</label><input id="b-fat" inputmode="decimal" placeholder="18" maxlength="5"></div>
+<div><label for="b-rhr">Pulso en reposo (lpm)</label><input id="b-rhr" inputmode="numeric" placeholder="60" maxlength="3"></div>
+</div>
+<details id="bmeas"><summary>Medidas corporales (cm)</summary><div class="grid">
+<div><label for="b-waist">Cintura</label><input id="b-waist" inputmode="decimal" placeholder="84" maxlength="5"></div>
+<div><label for="b-chest">Pecho</label><input id="b-chest" inputmode="decimal" placeholder="100" maxlength="5"></div>
+<div><label for="b-arm">Brazo</label><input id="b-arm" inputmode="decimal" placeholder="34" maxlength="5"></div>
+<div><label for="b-thigh">Muslo</label><input id="b-thigh" inputmode="decimal" placeholder="56" maxlength="5"></div>
+<div><label for="b-hip">Cadera</label><input id="b-hip" inputmode="decimal" placeholder="98" maxlength="5"></div>
+</div></details>
+<div style="margin-top:12px"><label for="b-note">Nota</label><input id="b-note" placeholder="En ayunas, después de entrenar…" maxlength="80"></div>
+<p class="legend">Rellena solo lo que hayas medido. Si ese día ya tiene un registro, se completa con los datos nuevos.</p>
+<button class="pri" id="b-save" type="submit">Guardar</button>
 </form>
-<div class="tiles" id="btiles" style="margin-top:20px"></div>
 <h3>Evolución</h3>
+<div class="chips" id="bmet" aria-label="Dato a mostrar"></div>
+<div class="tiles" id="btiles"></div>
 <div class="chips" id="brange"><button data-r="30">30 días</button><button data-r="90">3 meses</button><button data-r="365">1 año</button><button data-r="0">Todo</button></div>
-<div id="bwrap"><svg id="bchart" height="240" role="img" aria-label="Gráfica de peso corporal"></svg></div>
+<div id="bwrap"><svg id="bchart" height="240" role="img" aria-label="Gráfica de evolución"></svg></div>
 <h3>Registros</h3>
 <div id="blist"></div>
+<h3>Tu perfil</h3>
+<p class="legend">Se usa para ajustar las calorías a tu metabolismo. Se guarda solo en este dispositivo.</p>
+<div class="grid">
+<div><label for="p-born">Año de nacimiento</label><input id="p-born" inputmode="numeric" placeholder="1990" maxlength="4"></div>
+<div><label for="p-height">Altura (cm)</label><input id="p-height" inputmode="numeric" placeholder="175" maxlength="3"></div>
+<div><label>Sexo</label><div class="seg" id="p-sex" role="group" aria-label="Sexo" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-v="h">Hombre</button><button type="button" data-v="m">Mujer</button></div></div>
+</div>
+<p class="legend" id="pinfo"></p>
 </section>
 
 <section id="v-progreso" hidden>
 <h2>Progreso</h2>
 <div class="tiles" id="tiles"></div>
-<p class="legend">Las calorías suman lo que apuntas del reloj y, si no lo apuntas, una estimación de la parte de fuerza: MET × tu peso × tiempo (suave 3,5 · normal 5 · intensa 6). Es aproximada y puede variar un 20-30 %.</p>
+<p class="legend">Las calorías suman lo que apuntas del reloj y, si no lo apuntas, una estimación de la parte de fuerza con el método MET (suave 3,5 · normal 5 · intensa 6), tu peso y el tiempo. Si rellenas tu perfil o tu % de grasa en Cuerpo, se ajusta a tu metabolismo en reposo. Es aproximada y puede variar un 20-30 %.</p>
+<h3>Carga de entreno</h3>
+<div id="load"></div>
 <h3>Últimas 16 semanas</h3>
 <div class="cal" id="cal" aria-label="Calendario de entrenos"></div>
 <p class="legend">Cada cuadro es un día; azul, un entreno; rojo, dos o más.</p>
@@ -396,14 +429,16 @@ $('#save').addEventListener('click',()=>{
  const n=draftNorm(),exs=n.exercises;
  if(!exs.length){toast('Añade al menos un ejercicio con nombre.');return}
  const now=Date.now(),prev=draft.id?W.get(draft.id):null;
- const w={id:draft.id||newId(),date:draft.date||today(),title:String(draft.title||'').trim()||'Entreno',mins:num(draft.mins)||0,notes:String(draft.notes||''),exercises:exs,intensity:n.intensity,kcalWatch:n.kcalWatch,created:prev?.created||now,updated:now};
+ const w={id:draft.id||newId(),date:draft.date||today(),title:String(draft.title||'').trim()||'Entreno',mins:num(draft.mins)||0,notes:String(draft.notes||''),exercises:exs,intensity:n.intensity,rpe:n.rpe,kcalWatch:n.kcalWatch,created:prev?.created||now,updated:now};
  put(w);draft=blank();saveDraft();renderEditor();
  location.hash='historial';toast(prev?'Cambios guardados':'Entreno guardado');
 });
 
 /* ---------- calories ----------
-   Estimación solo de la parte de fuerza: MET × peso corporal (kg) × horas.
-   Si el entreno tiene calorías del reloj, se usan esas. */
+   Estimación solo de la parte de fuerza. Si el entreno tiene calorías del reloj, se usan esas.
+   Con perfil (o % de grasa): metabolismo en reposo propio + (MET − 1) × peso × horas.
+   Sin perfil: MET × peso × horas. Metabolismo en reposo: Katch-McArdle con % de grasa,
+   si no Mifflin-St Jeor con edad, altura y sexo. */
 const MET={suave:3.5,normal:5,intenso:6};
 const INT_TXT={suave:'suave',normal:'normal',intenso:'intensa'};
 const MIN_PER_SET=2.5;
@@ -412,6 +447,17 @@ function bodyAt(date){
  let best=null;for(const e of L)if(e.date<=date)best=e;
  return num((best||L[0]).kg)||null;
 }
+function latestOn(k,date){const L=series(k);let b=null;for(const e of L)if(e.date<=date)b=e;return b||L[0]||null}
+function rmr(date){
+ const w=bodyAt(date);if(!w)return null;
+ const f=latestOn('fat',date);
+ if(f)return{kcal:370+21.6*w*(1-num(f.fat)/100),how:'con tu % de grasa'};
+ if(PR.born&&PR.height&&PR.sex){const age=pd(date).getFullYear()-PR.born;return{kcal:10*w+6.25*PR.height-5*age+(PR.sex==='h'?5:-161),how:'con tu perfil'}}
+ return null;
+}
+const rpeSug=r=>r>0?(r<=4?'suave':r>=8?'intenso':'normal'):null;
+const sessionMin=w=>num(w.mins)||((strengthInfo(w)?.sets||0)*MIN_PER_SET+cardioIn(w,'min'));
+const loadOf=w=>num(w.rpe)>0?Math.round(num(w.rpe)*sessionMin(w)):0;
 function strengthInfo(w){
  const st=(w.exercises||[]).filter(x=>!isC(x)),sets=st.reduce((t,x)=>t+vSets(x).length,0);
  if(!sets)return null;
@@ -430,7 +476,8 @@ function suggest(w){
 function estimate(w){
  const i=strengthInfo(w),bw=bodyAt(w.date||today());
  if(!i||!bw)return null;
- return Math.round(MET[w.intensity||'normal']*bw*i.min/60/10)*10;
+ const r=rmr(w.date||today()),h=i.min/60,met=MET[w.intensity||'normal'];
+ return Math.round((r?r.kcal/24*h+(met-1)*bw*h:met*bw*h)/10)*10;
 }
 const kcalOf=w=>num(w.kcalWatch)>0?num(w.kcalWatch):estimate(w);
 function kcalTxt(w){
@@ -442,21 +489,24 @@ function draftNorm(){
   ?{name:String(x.name||'').trim(),type:'cardio',sets:x.sets.filter(s=>tnum(s.min)>0||num(s.km)>0).map(s=>({min:Math.round(tnum(s.min)*100)/100,km:num(s.km),done:!!s.done}))}
   :{name:String(x.name||'').trim(),type:'strength',sets:x.sets.filter(s=>num(s.reps)>0||num(s.kg)>0).map(s=>({kg:num(s.kg),reps:num(s.reps),done:!!s.done}))}).filter(x=>x.name);
  const base={id:draft.id,date:draft.date||today(),mins:num(draft.mins)||0,exercises};
- const sug=suggest(base);
- return{...base,intensity:draft.intensity||sug||'normal',sug,kcalWatch:Math.round(num(draft.watch))||0};
+ const rpe=Math.round(num(draft.rpe))||0,sug=rpeSug(rpe)||suggest(base);
+ return{...base,rpe,intensity:draft.intensity||sug||'normal',sug,sugBy:rpe?'rpe':'kg',kcalWatch:Math.round(num(draft.watch))||0};
 }
 function updKcal(){
  const w=draftNorm(),i=strengthInfo(w);
  document.querySelectorAll('#e-int button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===w.intensity));
+ document.querySelectorAll('#e-rpe button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===w.rpe));
+ const by=w.sugBy==='rpe'?'tu esfuerzo ('+w.rpe+'/10)':'los kilos que mueves por minuto';
  $('#e-sug').textContent=!i?'La intensidad se usa para estimar la parte de fuerza.'
-  :w.sug?(draft.intensity&&draft.intensity!==w.sug?'Por los kilos que mueves por minuto, te sugiero intensidad '+INT_TXT[w.sug]+'.':'Sugerida por los kilos que mueves por minuto comparado con tu media.')
-  :'Con unos cuantos entrenos más con kilos, te sugeriré la intensidad.';
+  :w.sug?(draft.intensity&&draft.intensity!==w.sug?'Por '+by+', te sugiero intensidad '+INT_TXT[w.sug]+'.':'Sugerida por '+by+(w.sugBy==='rpe'?'.':' comparado con tu media.'))
+  :'Marca tu esfuerzo y te sugeriré la intensidad (o, con unos cuantos entrenos más con kilos, la calcularé por tu volumen).';
  const kc=$('#kc');
  if(w.kcalWatch>0){kc.innerHTML='';kc.append(big(w.kcalWatch)+' kcal');const s=document.createElement('small');s.textContent='del reloj';kc.append(s);return}
  const e=estimate(w);kc.textContent='';
- if(e){kc.append('≈ '+big(e)+' kcal');const s=document.createElement('small');s.textContent=num(draft.mins)>0?'estimación de fuerza':'estimación · pon la duración para afinarla';kc.append(s)}
+ if(e){kc.append('≈ '+big(e)+' kcal');const s=document.createElement('small');s.textContent=!(num(draft.mins)>0)?'estimación · pon la duración para afinarla':!rmr(w.date)?'estimación · completa tu perfil en Cuerpo para afinarla':'estimación de fuerza';kc.append(s)}
  else if(i&&!bodyAt(w.date)){const s=document.createElement('small');s.textContent='Apunta tu peso para estimar calorías';kc.append(s)}
 }
+$('#e-rpe').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;draft.rpe=String(draft.rpe)===b.dataset.v?'':b.dataset.v;saveDraft();updKcal()});
 $('#e-int').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;draft.intensity=b.dataset.v;saveDraft();updKcal()});
 $('#e-watch').addEventListener('input',e=>{draft.watch=e.target.value;saveDraft();updKcal()});
 for(const id of ['#exs','#e-mins','#e-date'])$(id).addEventListener('input',()=>updKcal());
@@ -487,7 +537,7 @@ function renderHist(){
   if(m!==mon){mon=m;h+=`<div class="mon">${esc(m)}</div>`}
   const exs=w.exercises||[],v=vol(w);
   h+=`<article class="wk" data-id="${esc(w.id)}"><div class="wkh"><b>${esc(w.title||'Entreno')}</b>
-<span class="meta">${esc(fmt(w.date))} · ${exs.length} ejercicios${w.mins?' · '+esc(w.mins)+' min':''}${v?' · '+big(v)+' kg de volumen':''}${cardioIn(w,'km')?' · '+kg(cardioIn(w,'km'))+' km':''}${kcalTxt(w)?' · '+esc(kcalTxt(w)):''}</span></div>
+<span class="meta">${esc(fmt(w.date))} · ${exs.length} ejercicios${w.mins?' · '+esc(w.mins)+' min':''}${v?' · '+big(v)+' kg de volumen':''}${cardioIn(w,'km')?' · '+kg(cardioIn(w,'km'))+' km':''}${num(w.rpe)>0?' · esfuerzo '+esc(num(w.rpe))+'/10':''}${kcalTxt(w)?' · '+esc(kcalTxt(w)):''}</span></div>
 <ul>${exs.map(x=>`<li><span>${esc(x.name)}</span><span>${esc(summary(x))}</span></li>`).join('')}</ul>
 ${w.notes?`<p class="note">${esc(w.notes)}</p>`:''}
 <div class="act"><button data-a="edit">Editar</button><button data-a="again">Repetir hoy</button><button data-a="del"${armed===w.id?' class="warn"':''}>${armed===w.id?'¿Seguro? Borrar':'Borrar'}</button></div></article>`;
@@ -499,7 +549,7 @@ $('#hist').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const id=b.closest('.wk').dataset.id,w=W.get(id);if(!w)return;
  const copy=JSON.parse(JSON.stringify(w));
- if(b.dataset.a==='edit'){draft={id,date:copy.date,title:copy.title,notes:copy.notes||'',mins:copy.mins?String(copy.mins):'',intensity:copy.intensity||'',watch:copy.kcalWatch?String(copy.kcalWatch):'',exercises:copy.exercises.map(x=>toDraft(x,true))};saveDraft();renderEditor();location.hash='registrar'}
+ if(b.dataset.a==='edit'){draft={id,date:copy.date,title:copy.title,notes:copy.notes||'',mins:copy.mins?String(copy.mins):'',intensity:copy.intensity||'',rpe:copy.rpe?String(copy.rpe):'',watch:copy.kcalWatch?String(copy.kcalWatch):'',exercises:copy.exercises.map(x=>toDraft(x,true))};saveDraft();renderEditor();location.hash='registrar'}
  if(b.dataset.a==='again'){draft={date:today(),title:copy.title,notes:'',mins:'',exercises:copy.exercises.map(x=>toDraft(x,false))};saveDraft();renderEditor();location.hash='registrar';toast('Copiado al entreno de hoy con los mismos valores')}
  if(b.dataset.a==='del'){
   if(armed!==id){armed=id;renderHist();setTimeout(()=>{if(armed===id){armed=null;renderHist()}},4000);return}
@@ -520,6 +570,7 @@ function renderProg(){
  const kw=L.filter(w=>pd(w.date)>=ws).reduce((t,w)=>t+(kcalOf(w)||0),0),k30=c30.reduce((t,w)=>t+(kcalOf(w)||0),0);
  const tiles=[[L.filter(w=>pd(w.date)>=ws).length,'entrenos esta semana'],[L.filter(w=>(w.date||'').startsWith(m)).length,'entrenos este mes'],[streak,streak===1?'semana seguida':'semanas seguidas'],[big(v30),'kg de volumen en 30 días'],[big(cm),'min de cardio en 30 días'],[kg(ck),'km de cardio en 30 días'],[big(kw),'kcal esta semana'],[big(k30),'kcal en 30 días']];
  $('#tiles').innerHTML=tiles.map(([n,t])=>`<div class="tile"><div class="big">${n}</div><p>${t}</p></div>`).join('');
+ renderLoad(L,ws);
  const cnt={};for(const w of L)cnt[w.date]=(cnt[w.date]||0)+1;
  const start=addDays(ws,-15*7),td=today();let h='';
  for(let i=0;i<112;i++){const d=ymd(addDays(start,i)),n=cnt[d]||0;h+=`<i class="${d>td?'fut':n>1?'on2':n?'on':''}${d===td?' hoy':''}" title="${esc(fmt(d))}: ${n} ${n===1?'entreno':'entrenos'}"></i>`}
@@ -537,6 +588,14 @@ function renderProg(){
  const pr=names.filter(k=>!ex[k].c).map(k=>{let best=null,orm=0;for(const s of ex[k].s)for(const z of s.sets){const kk=num(z.kg),r=num(z.reps);if(kk<=0)continue;if(!best||kk>best.kg||(kk===best.kg&&r>best.r))best={kg:kk,r,date:s.date};orm=Math.max(orm,kk*(1+r/30))}return best&&{n:ex[k].name,...best,orm}}).filter(Boolean).sort((a,b)=>a.n.localeCompare(b.n,'es'));
  $('#prs').innerHTML=pr.length?`<table><thead><tr><th>Ejercicio</th><th class="r">Mejor serie</th><th class="r">1RM estimado</th></tr></thead><tbody>${pr.map(p=>`<tr><td>${esc(p.n)}<div class="meta">${esc(fmt(p.date))}</div></td><td class="r">${kg(p.kg)} kg × ${p.r}</td><td class="r">${kg(p.orm)} kg</td></tr>`).join('')}</tbody></table><p class="legend">El 1RM estimado usa la fórmula de Epley: kilos × (1 + reps / 30).</p>`:'<p class="empty">Cuando registres series con kilos, aquí aparecerán tus mejores marcas.</p>';
 }
+function renderLoad(L,ws){
+ const wk=[];for(let i=7;i>=0;i--){const a=addDays(ws,-7*i),b=addDays(a,7),A=ymd(a),Bd=ymd(b);wk.push({a,v:L.filter(w=>w.date>=A&&w.date<Bd).reduce((t,w)=>t+loadOf(w),0)})}
+ if(!L.some(w=>loadOf(w)>0)){$('#load').innerHTML='<p class="empty">Marca tu esfuerzo (1-10) al guardar cada entreno y aquí verás tu carga semanal.</p>';return}
+ const top=Math.max(...wk.map(x=>x.v))||1,cur=wk[7].v,prev=wk.slice(3,7).map(x=>x.v),avg=prev.reduce((t,v)=>t+v,0)/4;
+ const pct=avg>0?Math.round((cur/avg-1)*100):null;
+ $('#load').innerHTML=wk.map((x,i)=>`<div class="pr"><span>${esc(x.a.toLocaleDateString('es-ES',{day:'numeric',month:'short'}))}</span><div class="t"><span class="${i===7?'max':''}" style="width:${x.v?Math.max(3,x.v/top*100):0}%"></span></div><b>${big(x.v)}</b></div>`).join('')
+  +`<p class="legend">Carga = esfuerzo (1-10) × minutos de cada entreno; cada fila es una semana y en rojo, la actual. Esta semana llevas ${big(cur)}${avg>0?`, frente a una media de ${big(avg)} en las 4 anteriores (${pct>=0?'+':''}${pct} %)`:''}. Subir de golpe mucho más de tu media aumenta el riesgo de sobrecarga; mejor ir aumentando poco a poco.</p>`;
+}
 function drawEx(e){
  if(!e){$('#prog').innerHTML='<p class="empty">Registra algunos entrenos para ver tu evolución.</p>';return}
  if(e.c){
@@ -553,66 +612,90 @@ function drawEx(e){
  $('#prog').innerHTML=`<p class="legend">Serie más pesada de cada sesión (últimas ${rows.length}). En rojo, tu máximo.</p>`+rows.map(r=>{const v=useReps?r.r:r.k;return`<div class="pr"><span>${esc(pd(r.date).toLocaleDateString('es-ES',{day:'numeric',month:'short'}))}</span><div class="t"><span class="${v===top?'max':''}" style="width:${Math.max(4,v/top*100)}%"></span></div><b>${r.k>0?kg(r.k)+' kg × '+r.r:r.r+' reps'}</b></div>`}).join('');
 }
 $('#exSel').addEventListener('change',renderProg);
-const backup=()=>JSON.stringify({app:'mis-entrenos',v:1,workouts:list(),body:bList()});
+const backup=()=>JSON.stringify({app:'mis-entrenos',v:2,workouts:list(),body:allBody(),profile:PR});
 $('#dl').addEventListener('click',()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));
  a.download='mis-entrenos-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
- $('#copyMsg').textContent='Copia descargada: '+W.size+' entrenos y '+B.size+' registros de peso.';
+ $('#copyMsg').textContent='Copia descargada: '+W.size+' entrenos y '+B.size+' registros del cuerpo.';
 });
 function importText(t){
  let d;try{d=JSON.parse(t)}catch{toast('Ese archivo no es una copia válida.');return}
  const ws=Array.isArray(d)?d:Array.isArray(d.workouts)?d.workouts:[],bs=Array.isArray(d.body)?d.body:[];
  let nw=0,nb=0;
  for(const w of ws)if(w&&w.id&&Array.isArray(w.exercises)){if(!W.has(w.id))nw++;W.set(String(w.id),w)}
- for(const e of bs)if(e&&e.date&&num(e.kg)>0){if(!B.has(e.date))nb++;B.set(String(e.date),e)}
- if(!ws.length&&!bs.length){toast('La copia no tiene entrenos ni pesos.');return}
+ for(const e of bs)if(e&&e.date&&METRICS.some(m=>num(e[m.k])>0)){if(!B.has(e.date))nb++;B.set(String(e.date),e)}
+ if(d.profile&&typeof d.profile==='object'){for(const k of ['born','height','sex'])if(d.profile[k])PR[k]=d.profile[k];ls.set('gym.profile',PR)}
+ if(!ws.length&&!bs.length){toast('La copia no tiene entrenos ni datos del cuerpo.');return}
  persistLocal();persistBody();renderAll();
- $('#copyMsg').textContent='Importado: '+nw+' entrenos nuevos y '+nb+' pesos nuevos (los que ya tenías se han actualizado).';
+ $('#copyMsg').textContent='Importado: '+nw+' entrenos nuevos y '+nb+' registros del cuerpo nuevos (los que ya tenías se han actualizado).';
 }
 $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(f)importText(await f.text());e.target.value=''});
 $('#paste').addEventListener('click',()=>{$('#pasteBox').hidden=false;$('#pasteTxt').focus()});
 $('#pasteNo').addEventListener('click',()=>{$('#pasteBox').hidden=true;$('#pasteTxt').value=''});
 $('#pasteGo').addEventListener('click',()=>{importText($('#pasteTxt').value);$('#pasteBox').hidden=true;$('#pasteTxt').value=''});
 $('#copy').addEventListener('click',async()=>{
- try{await navigator.clipboard.writeText(backup());$('#copyMsg').textContent='Copiado: '+W.size+' entrenos y '+B.size+' registros de peso.'}
+ try{await navigator.clipboard.writeText(backup());$('#copyMsg').textContent='Copiado: '+W.size+' entrenos y '+B.size+' registros del cuerpo.'}
  catch{$('#copyMsg').textContent='Tu navegador no permitió copiar.'}
 });
 
-/* ---------- body weight ---------- */
-let bRange=ls.get('gym.brange',90),bArmed=null;
-const bList=()=>[...B.values()].filter(e=>num(e.kg)>0).sort((a,b)=>a.date.localeCompare(b.date));
+/* ---------- body: weight, fat, measurements, resting pulse, profile ---------- */
+const METRICS=[
+ {k:'kg',n:'Peso',u:'kg',lo:20,hi:400,lab:v=>kg(v)+' kg'},
+ {k:'fat',n:'% grasa',u:'%',lo:2,hi:70,lab:v=>kg(v)+' % grasa'},
+ {k:'waist',n:'Cintura',u:'cm',lo:30,hi:250,lab:v=>'cintura '+kg(v)+' cm'},
+ {k:'chest',n:'Pecho',u:'cm',lo:40,hi:250,lab:v=>'pecho '+kg(v)+' cm'},
+ {k:'arm',n:'Brazo',u:'cm',lo:10,hi:80,lab:v=>'brazo '+kg(v)+' cm'},
+ {k:'thigh',n:'Muslo',u:'cm',lo:20,hi:120,lab:v=>'muslo '+kg(v)+' cm'},
+ {k:'hip',n:'Cadera',u:'cm',lo:40,hi:250,lab:v=>'cadera '+kg(v)+' cm'},
+ {k:'rhr',n:'Pulso en reposo',u:'lpm',lo:25,hi:150,lab:v=>Math.round(v)+' lpm en reposo'}
+];
+const MK=Object.fromEntries(METRICS.map(m=>[m.k,m]));
+const unit=(m,v)=>m.u==='lpm'?Math.round(v)+' lpm':kg(v)+(m.u==='%'?' %':' '+m.u);
+let bRange=ls.get('gym.brange',90),bArmed=null,bm=ls.get('gym.bm','kg');if(!MK[bm])bm='kg';
+const series=k=>[...B.values()].filter(e=>num(e[k])>0).sort((a,b)=>a.date.localeCompare(b.date));
+const bList=()=>series('kg');
+const allBody=()=>[...B.values()].filter(e=>e&&e.date&&METRICS.some(m=>num(e[m.k])>0)).sort((a,b)=>a.date.localeCompare(b.date));
 $('#b-date').value=today();
 $('#bform').addEventListener('submit',e=>{
  e.preventDefault();
- const v=num($('#b-kg').value),d=$('#b-date').value||today();
- if(!(v>20&&v<400)){toast('Escribe un peso válido en kilos.');$('#b-kg').focus();return}
- const had=B.get(d);
- putBody({date:d,kg:Math.round(v*10)/10,note:$('#b-note').value.trim(),updated:Date.now()});
- $('#b-kg').value='';$('#b-note').value='';$('#b-date').value=today();
- toast(had?'Peso de ese día actualizado':'Peso guardado',had?()=>putBody(had):null);
+ const d=$('#b-date').value||today(),vals={};
+ for(const m of METRICS){
+  const raw=$('#b-'+m.k).value.trim();if(!raw)continue;
+  const v=num(raw);
+  if(!(v>=m.lo&&v<=m.hi)){toast(m.n+': escribe un valor válido en '+m.u+'.');$('#b-'+m.k).focus();return}
+  vals[m.k]=m.k==='rhr'?Math.round(v):Math.round(v*10)/10;
+ }
+ if(!Object.keys(vals).length){toast('Rellena al menos un dato.');return}
+ const had=B.get(d),note=$('#b-note').value.trim();
+ putBody({...(had||{}),date:d,...vals,note:note||had?.note||'',updated:Date.now()});
+ for(const m of METRICS)$('#b-'+m.k).value='';$('#b-note').value='';$('#b-date').value=today();
+ if(!vals[bm]){bm=Object.keys(vals)[0];ls.set('gym.bm',bm);renderBody()}
+ toast(had?'Registro de ese día completado':'Guardado',had?()=>putBody(had):null);
 });
 $('#brange').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;bRange=+b.dataset.r;ls.set('gym.brange',bRange);renderBody()});
-function delta(L,days){
+$('#bmet').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;bm=b.dataset.m;ls.set('gym.bm',bm);renderBody()});
+function delta(L,k,days){
  const last=L[L.length-1];if(!last)return null;
  const lim=ymd(addDays(pd(last.date),-days));
  const ref=[...L].reverse().find(e=>e.date<=lim);
- return ref?num(last.kg)-num(ref.kg):null;
+ return ref?num(last[k])-num(ref[k]):null;
 }
-const sg=n=>(n>0?'+':n<0?'−':'±')+kg(Math.abs(n))+' kg';
+const sg=(m,n)=>(n>0?'+':n<0?'−':'±')+unit(m,Math.abs(n));
 function renderBody(){
- const L=bList(),last=L[L.length-1];
+ const m=MK[bm],L=series(bm),last=L[L.length-1];
+ $('#bmet').innerHTML=METRICS.filter(x=>x.k==='kg'||x.k===bm||series(x.k).length).map(x=>`<button data-m="${x.k}" aria-pressed="${x.k===bm}">${x.n}</button>`).join('');
  document.querySelectorAll('#brange button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===bRange));
- const d7=delta(L,7),d30=delta(L,30),first=L[0];
+ const d7=delta(L,bm,7),d30=delta(L,bm,30),first=L[0];
  $('#btiles').innerHTML=[
-  [last?kg(last.kg)+' kg':'—',last?'último peso, '+esc(fmt(last.date)):'aún sin registros'],
-  [d7==null?'—':sg(d7),'en una semana'],
-  [d30==null?'—':sg(d30),'en 30 días'],
-  [first&&L.length>1?sg(num(last.kg)-num(first.kg)):'—',first&&L.length>1?'desde '+esc(fmt(first.date)):'desde el inicio']
+  [last?unit(m,last[bm]):'—',last?(m.k==='kg'?'último peso':'último dato')+', '+esc(fmt(last.date)):'aún sin registros'],
+  [d7==null?'—':sg(m,d7),'en una semana'],
+  [d30==null?'—':sg(m,d30),'en 30 días'],
+  [L.length>1?sg(m,num(last[bm])-num(first[bm])):'—',L.length>1?'desde '+esc(fmt(first.date)):'desde el inicio']
  ].map(([n,t])=>`<div class="tile"><div class="big">${n}</div><p>${t}</p></div>`).join('');
- const R=[...L].reverse();
- $('#blist').innerHTML=R.length?R.slice(0,60).map(e=>`<div class="brow" data-d="${esc(e.date)}"><b>${kg(e.kg)} kg</b><span class="meta">${esc(fmt(e.date))}${e.note?' · '+esc(e.note):''}</span><button data-a="del"${bArmed===e.date?' class="warn"':''}>${bArmed===e.date?'¿Seguro? Borrar':'Borrar'}</button></div>`).join('')+(R.length>60?`<p class="legend">Se muestran los 60 más recientes de ${R.length}.</p>`:''):'<p class="empty">Apunta tu peso arriba. Lo ideal es pesarte siempre en las mismas condiciones, por ejemplo por la mañana en ayunas.</p>';
+ const R=allBody().reverse();
+ $('#blist').innerHTML=R.length?R.slice(0,60).map(e=>`<div class="brow" data-d="${esc(e.date)}"><b>${esc(fmt(e.date))}</b><span class="meta">${esc(METRICS.filter(x=>num(e[x.k])>0).map(x=>x.lab(num(e[x.k]))).join(' · '))}${e.note?' · '+esc(e.note):''}</span><button data-a="del"${bArmed===e.date?' class="warn"':''}>${bArmed===e.date?'¿Seguro? Borrar':'Borrar'}</button></div>`).join('')+(R.length>60?`<p class="legend">Se muestran los 60 más recientes de ${R.length}.</p>`:''):'<p class="empty">Apunta tus datos arriba. Lo ideal es medirte siempre en las mismas condiciones, por ejemplo por la mañana en ayunas.</p>';
  if(!$('#v-peso').hidden)drawBody();
- updKcal();
+ renderProfile();updKcal();
 }
 $('#blist').addEventListener('click',e=>{
  const b=e.target.closest('[data-a="del"]');if(!b)return;
@@ -621,12 +704,12 @@ $('#blist').addEventListener('click',e=>{
  bArmed=null;removeBody(d);toast('Registro borrado',()=>putBody(old));
 });
 function drawBody(){
- const svg=$('#bchart'),w=svg.clientWidth||600,h=240;
+ const svg=$('#bchart'),w=svg.clientWidth||600,h=240,m=MK[bm],k=bm;
  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
- let L=bList();
+ let L=series(k);
  if(bRange){const lim=ymd(addDays(new Date(),-bRange));L=L.filter(e=>e.date>=lim)}
  if(L.length<2){svg.innerHTML=`<text x="${w/2}" y="${h/2}" text-anchor="middle">${L.length?'Añade otro registro en este periodo para ver la línea':'Sin registros en este periodo'}</text>`;return}
- const P={l:48,r:16,t:20,b:28},vs=L.map(e=>num(e.kg));
+ const P={l:48,r:16,t:20,b:28},vs=L.map(e=>num(e[k]));
  let lo=Math.min(...vs),hi=Math.max(...vs);const pd2=Math.max(.5,(hi-lo)*.15);lo-=pd2;hi+=pd2;
  const t0=pd(L[0].date).getTime(),t1=pd(L[L.length-1].date).getTime(),sp=t1-t0||1;
  const X=e=>P.l+(pd(e.date).getTime()-t0)/sp*(w-P.l-P.r),Y=v=>P.t+(hi-v)/(hi-lo)*(h-P.t-P.b);
@@ -634,12 +717,25 @@ function drawBody(){
  for(const v of [lo+(hi-lo)*.1,(lo+hi)/2,hi-(hi-lo)*.1]){const y=Y(v);g+=`<line class="gl" x1="${P.l}" x2="${w-P.r}" y1="${y}" y2="${y}"/><text x="${P.l-6}" y="${y+4}" text-anchor="end">${kg(v)}</text>`}
  const short=s=>pd(s).toLocaleDateString('es-ES',{day:'numeric',month:'short'});
  g+=`<text x="${P.l}" y="${h-6}">${esc(short(L[0].date))}</text><text x="${w-P.r}" y="${h-6}" text-anchor="end">${esc(short(L[L.length-1].date))}</text>`;
- g+=`<path class="ln" d="${L.map((e,i)=>(i?'L':'M')+X(e).toFixed(1)+' '+Y(num(e.kg)).toFixed(1)).join('')}"/>`;
- if(L.length<=60)g+=L.slice(0,-1).map(e=>`<circle class="pt" cx="${X(e)}" cy="${Y(num(e.kg))}" r="3"><title>${esc(fmt(e.date))}: ${kg(e.kg)} kg</title></circle>`).join('');
- const z=L[L.length-1],zx=X(z),zy=Y(num(z.kg));
- g+=`<circle class="lst" cx="${zx}" cy="${zy}" r="5"/><text class="lv" x="${zx-8}" y="${zy-10}" text-anchor="end">${kg(z.kg)} kg</text>`;
+ g+=`<path class="ln" d="${L.map((e,i)=>(i?'L':'M')+X(e).toFixed(1)+' '+Y(num(e[k])).toFixed(1)).join('')}"/>`;
+ if(L.length<=60)g+=L.slice(0,-1).map(e=>`<circle class="pt" cx="${X(e)}" cy="${Y(num(e[k]))}" r="3"><title>${esc(fmt(e.date))}: ${esc(unit(m,num(e[k])))}</title></circle>`).join('');
+ const z=L[L.length-1],zx=X(z),zy=Y(num(z[k]));
+ g+=`<circle class="lst" cx="${zx}" cy="${zy}" r="5"/><text class="lv" x="${zx-8}" y="${zy-10}" text-anchor="end">${esc(unit(m,num(z[k])))}</text>`;
  svg.innerHTML=g;
 }
+/* profile */
+let PR=ls.get('gym.profile',{})||{};
+function renderProfile(){
+ if(document.activeElement!==$('#p-born'))$('#p-born').value=PR.born||'';
+ if(document.activeElement!==$('#p-height'))$('#p-height').value=PR.height||'';
+ document.querySelectorAll('#p-sex button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===PR.sex));
+ const r=rmr(today());
+ $('#pinfo').textContent=r?'Metabolismo en reposo estimado: '+big(r.kcal)+' kcal al día ('+r.how+').':'Con tu peso, año de nacimiento, altura y sexo (o tu % de grasa) calculo tu metabolismo en reposo.';
+}
+const saveProfile=()=>{ls.set('gym.profile',PR);renderProfile();updKcal();renderHist();renderProg()};
+$('#p-born').addEventListener('change',e=>{const v=Math.round(num(e.target.value));PR.born=v>1900&&v<=new Date().getFullYear()-10?v:'';saveProfile()});
+$('#p-height').addEventListener('change',e=>{const v=Math.round(num(e.target.value));PR.height=v>=100&&v<=250?v:'';saveProfile()});
+$('#p-sex').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;PR.sex=PR.sex===b.dataset.v?'':b.dataset.v;saveProfile()});
 const roBody=new ResizeObserver(()=>{if(!$('#v-peso').hidden)drawBody()});roBody.observe($('#bwrap'));
 
 /* ---------- shell ---------- */
