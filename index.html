@@ -66,6 +66,11 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-botto
 .ex.cardio{border-left:5px solid var(--acc)}
 .add{width:100%;border-style:dashed;margin-top:4px;background:transparent}
 .empty{color:var(--mut);text-align:center;padding:22px 10px;border:1px dashed var(--line);border-radius:14px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:480px}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+#kc{margin-right:auto;align-self:center;font-weight:700;font-size:15px;line-height:1.2}
+#kc small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+#kcalBox h3{margin-top:22px}
 .bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:flex-end;margin:16px -16px 0}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
 #toast button{background:transparent;color:inherit;border-color:currentColor;min-height:36px}
@@ -150,8 +155,15 @@ td.r,th.r{text-align:right}
 </div>
 <div id="exs"></div>
 <div class="adds"><button class="add" id="addEx">+ Añadir ejercicio</button><button class="add" id="addCa">+ Añadir cardio</button></div>
+<div id="kcalBox">
+<h3>Calorías</h3>
+<div class="seg" id="e-int" role="group" aria-label="Intensidad de la parte de fuerza"><button data-v="suave">Suave</button><button data-v="normal">Normal</button><button data-v="intenso">Intenso</button></div>
+<p class="last" id="e-sug"></p>
+<div class="grid"><div><label for="e-watch">Calorías del reloj (opcional)</label><input id="e-watch" inputmode="numeric" placeholder="Ej. 420" maxlength="5"></div></div>
+</div>
 <div style="margin-top:16px"><label for="e-notes">Notas</label><textarea id="e-notes" placeholder="Sensaciones, molestias, qué mejorar la próxima vez…"></textarea></div>
 <div class="bar">
+<span id="kc" aria-live="polite"></span>
 <button id="cancel">Descartar</button>
 <button class="pri" id="save">Guardar entreno</button>
 </div>
@@ -182,6 +194,7 @@ td.r,th.r{text-align:right}
 <section id="v-progreso" hidden>
 <h2>Progreso</h2>
 <div class="tiles" id="tiles"></div>
+<p class="legend">Las calorías suman lo que apuntas del reloj y, si no lo apuntas, una estimación de la parte de fuerza: MET × tu peso × tiempo (suave 3,5 · normal 5 · intensa 6). Es aproximada y puede variar un 20-30 %.</p>
 <h3>Últimas 16 semanas</h3>
 <div class="cal" id="cal" aria-label="Calendario de entrenos"></div>
 <p class="legend">Cada cuadro es un día; azul, un entreno; rojo, dos o más.</p>
@@ -325,6 +338,8 @@ function renderEditor(){
  $('#e-head').textContent=draft.id?'Editando entreno':'Nuevo entreno';
  $('#exs').innerHTML=draft.exercises.length?draft.exercises.map(exHtml).join(''):'<p class="empty">Elige una plantilla o añade tu primer ejercicio. Si ya lo hiciste antes, se rellenan los kilos y repeticiones de la última vez.</p>';
  $('#save').textContent=draft.id?'Guardar cambios':'Guardar entreno';
+ $('#e-watch').value=draft.watch||'';
+ updKcal();
 }
 for(const [id,f] of [['e-date','date'],['e-title','title'],['e-mins','mins'],['e-notes','notes']])
  $('#'+id).addEventListener('input',e=>{draft[f]=e.target.value;saveDraft()});
@@ -378,15 +393,73 @@ $('#cancel').addEventListener('click',()=>{
  toast(old.id?'Edición descartada':'Borrador descartado',()=>{draft=old;saveDraft();renderEditor()});
 });
 $('#save').addEventListener('click',()=>{
- const exs=draft.exercises.map(x=>isC(x)
-  ?{name:String(x.name||'').trim(),type:'cardio',sets:x.sets.filter(s=>tnum(s.min)>0||num(s.km)>0).map(s=>({min:Math.round(tnum(s.min)*100)/100,km:num(s.km),done:!!s.done}))}
-  :{name:String(x.name||'').trim(),type:'strength',sets:x.sets.filter(s=>num(s.reps)>0||num(s.kg)>0).map(s=>({kg:num(s.kg),reps:num(s.reps),done:!!s.done}))}).filter(x=>x.name);
+ const n=draftNorm(),exs=n.exercises;
  if(!exs.length){toast('Añade al menos un ejercicio con nombre.');return}
  const now=Date.now(),prev=draft.id?W.get(draft.id):null;
- const w={id:draft.id||newId(),date:draft.date||today(),title:String(draft.title||'').trim()||'Entreno',mins:num(draft.mins)||0,notes:String(draft.notes||''),exercises:exs,created:prev?.created||now,updated:now};
+ const w={id:draft.id||newId(),date:draft.date||today(),title:String(draft.title||'').trim()||'Entreno',mins:num(draft.mins)||0,notes:String(draft.notes||''),exercises:exs,intensity:n.intensity,kcalWatch:n.kcalWatch,created:prev?.created||now,updated:now};
  put(w);draft=blank();saveDraft();renderEditor();
  location.hash='historial';toast(prev?'Cambios guardados':'Entreno guardado');
 });
+
+/* ---------- calories ----------
+   Estimación solo de la parte de fuerza: MET × peso corporal (kg) × horas.
+   Si el entreno tiene calorías del reloj, se usan esas. */
+const MET={suave:3.5,normal:5,intenso:6};
+const INT_TXT={suave:'suave',normal:'normal',intenso:'intensa'};
+const MIN_PER_SET=2.5;
+function bodyAt(date){
+ const L=bList();if(!L.length)return null;
+ let best=null;for(const e of L)if(e.date<=date)best=e;
+ return num((best||L[0]).kg)||null;
+}
+function strengthInfo(w){
+ const st=(w.exercises||[]).filter(x=>!isC(x)),sets=st.reduce((t,x)=>t+vSets(x).length,0);
+ if(!sets)return null;
+ const cMin=cardioIn(w,'min'),m=num(w.mins);
+ const min=m>cMin?m-cMin:sets*MIN_PER_SET;
+ const volume=st.reduce((t,x)=>t+vSets(x).reduce((u,z)=>u+num(z.kg)*num(z.reps),0),0);
+ return{sets,min,volume,density:volume/min};
+}
+function suggest(w){
+ const me=strengthInfo(w);if(!me||!me.volume)return null;
+ const ds=list().filter(o=>o.id!==w.id).map(strengthInfo).filter(i=>i&&i.volume).map(i=>i.density).sort((a,b)=>a-b);
+ if(ds.length<3)return null;
+ const med=ds[Math.floor(ds.length/2)],r=me.density/med;
+ return r>1.15?'intenso':r<0.85?'suave':'normal';
+}
+function estimate(w){
+ const i=strengthInfo(w),bw=bodyAt(w.date||today());
+ if(!i||!bw)return null;
+ return Math.round(MET[w.intensity||'normal']*bw*i.min/60/10)*10;
+}
+const kcalOf=w=>num(w.kcalWatch)>0?num(w.kcalWatch):estimate(w);
+function kcalTxt(w){
+ if(num(w.kcalWatch)>0)return big(num(w.kcalWatch))+' kcal (reloj)';
+ const e=estimate(w);return e?'≈ '+big(e)+' kcal':'';
+}
+function draftNorm(){
+ const exercises=draft.exercises.map(x=>isC(x)
+  ?{name:String(x.name||'').trim(),type:'cardio',sets:x.sets.filter(s=>tnum(s.min)>0||num(s.km)>0).map(s=>({min:Math.round(tnum(s.min)*100)/100,km:num(s.km),done:!!s.done}))}
+  :{name:String(x.name||'').trim(),type:'strength',sets:x.sets.filter(s=>num(s.reps)>0||num(s.kg)>0).map(s=>({kg:num(s.kg),reps:num(s.reps),done:!!s.done}))}).filter(x=>x.name);
+ const base={id:draft.id,date:draft.date||today(),mins:num(draft.mins)||0,exercises};
+ const sug=suggest(base);
+ return{...base,intensity:draft.intensity||sug||'normal',sug,kcalWatch:Math.round(num(draft.watch))||0};
+}
+function updKcal(){
+ const w=draftNorm(),i=strengthInfo(w);
+ document.querySelectorAll('#e-int button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===w.intensity));
+ $('#e-sug').textContent=!i?'La intensidad se usa para estimar la parte de fuerza.'
+  :w.sug?(draft.intensity&&draft.intensity!==w.sug?'Por los kilos que mueves por minuto, te sugiero intensidad '+INT_TXT[w.sug]+'.':'Sugerida por los kilos que mueves por minuto comparado con tu media.')
+  :'Con unos cuantos entrenos más con kilos, te sugeriré la intensidad.';
+ const kc=$('#kc');
+ if(w.kcalWatch>0){kc.innerHTML='';kc.append(big(w.kcalWatch)+' kcal');const s=document.createElement('small');s.textContent='del reloj';kc.append(s);return}
+ const e=estimate(w);kc.textContent='';
+ if(e){kc.append('≈ '+big(e)+' kcal');const s=document.createElement('small');s.textContent=num(draft.mins)>0?'estimación de fuerza':'estimación · pon la duración para afinarla';kc.append(s)}
+ else if(i&&!bodyAt(w.date)){const s=document.createElement('small');s.textContent='Apunta tu peso para estimar calorías';kc.append(s)}
+}
+$('#e-int').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;draft.intensity=b.dataset.v;saveDraft();updKcal()});
+$('#e-watch').addEventListener('input',e=>{draft.watch=e.target.value;saveDraft();updKcal()});
+for(const id of ['#exs','#e-mins','#e-date'])$(id).addEventListener('input',()=>updKcal());
 
 /* ---------- rest timer ---------- */
 let restLen=ls.get('gym.rest',90),restEnd=0,restInt=null;
@@ -414,7 +487,7 @@ function renderHist(){
   if(m!==mon){mon=m;h+=`<div class="mon">${esc(m)}</div>`}
   const exs=w.exercises||[],v=vol(w);
   h+=`<article class="wk" data-id="${esc(w.id)}"><div class="wkh"><b>${esc(w.title||'Entreno')}</b>
-<span class="meta">${esc(fmt(w.date))} · ${exs.length} ejercicios${w.mins?' · '+esc(w.mins)+' min':''}${v?' · '+big(v)+' kg de volumen':''}${cardioIn(w,'km')?' · '+kg(cardioIn(w,'km'))+' km':''}</span></div>
+<span class="meta">${esc(fmt(w.date))} · ${exs.length} ejercicios${w.mins?' · '+esc(w.mins)+' min':''}${v?' · '+big(v)+' kg de volumen':''}${cardioIn(w,'km')?' · '+kg(cardioIn(w,'km'))+' km':''}${kcalTxt(w)?' · '+esc(kcalTxt(w)):''}</span></div>
 <ul>${exs.map(x=>`<li><span>${esc(x.name)}</span><span>${esc(summary(x))}</span></li>`).join('')}</ul>
 ${w.notes?`<p class="note">${esc(w.notes)}</p>`:''}
 <div class="act"><button data-a="edit">Editar</button><button data-a="again">Repetir hoy</button><button data-a="del"${armed===w.id?' class="warn"':''}>${armed===w.id?'¿Seguro? Borrar':'Borrar'}</button></div></article>`;
@@ -426,7 +499,7 @@ $('#hist').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const id=b.closest('.wk').dataset.id,w=W.get(id);if(!w)return;
  const copy=JSON.parse(JSON.stringify(w));
- if(b.dataset.a==='edit'){draft={id,date:copy.date,title:copy.title,notes:copy.notes||'',mins:copy.mins?String(copy.mins):'',exercises:copy.exercises.map(x=>toDraft(x,true))};saveDraft();renderEditor();location.hash='registrar'}
+ if(b.dataset.a==='edit'){draft={id,date:copy.date,title:copy.title,notes:copy.notes||'',mins:copy.mins?String(copy.mins):'',intensity:copy.intensity||'',watch:copy.kcalWatch?String(copy.kcalWatch):'',exercises:copy.exercises.map(x=>toDraft(x,true))};saveDraft();renderEditor();location.hash='registrar'}
  if(b.dataset.a==='again'){draft={date:today(),title:copy.title,notes:'',mins:'',exercises:copy.exercises.map(x=>toDraft(x,false))};saveDraft();renderEditor();location.hash='registrar';toast('Copiado al entreno de hoy con los mismos valores')}
  if(b.dataset.a==='del'){
   if(armed!==id){armed=id;renderHist();setTimeout(()=>{if(armed===id){armed=null;renderHist()}},4000);return}
@@ -444,7 +517,8 @@ function renderProg(){
  const v30=L.filter(w=>w.date>=d30&&w.date<=today()).reduce((t,w)=>t+vol(w),0);
  const c30=L.filter(w=>w.date>=d30&&w.date<=today());
  const cm=c30.reduce((t,w)=>t+cardioIn(w,'min'),0),ck=c30.reduce((t,w)=>t+cardioIn(w,'km'),0);
- const tiles=[[L.filter(w=>pd(w.date)>=ws).length,'entrenos esta semana'],[L.filter(w=>(w.date||'').startsWith(m)).length,'entrenos este mes'],[streak,streak===1?'semana seguida':'semanas seguidas'],[big(v30),'kg de volumen en 30 días'],[big(cm),'min de cardio en 30 días'],[kg(ck),'km de cardio en 30 días']];
+ const kw=L.filter(w=>pd(w.date)>=ws).reduce((t,w)=>t+(kcalOf(w)||0),0),k30=c30.reduce((t,w)=>t+(kcalOf(w)||0),0);
+ const tiles=[[L.filter(w=>pd(w.date)>=ws).length,'entrenos esta semana'],[L.filter(w=>(w.date||'').startsWith(m)).length,'entrenos este mes'],[streak,streak===1?'semana seguida':'semanas seguidas'],[big(v30),'kg de volumen en 30 días'],[big(cm),'min de cardio en 30 días'],[kg(ck),'km de cardio en 30 días'],[big(kw),'kcal esta semana'],[big(k30),'kcal en 30 días']];
  $('#tiles').innerHTML=tiles.map(([n,t])=>`<div class="tile"><div class="big">${n}</div><p>${t}</p></div>`).join('');
  const cnt={};for(const w of L)cnt[w.date]=(cnt[w.date]||0)+1;
  const start=addDays(ws,-15*7),td=today();let h='';
@@ -538,6 +612,7 @@ function renderBody(){
  const R=[...L].reverse();
  $('#blist').innerHTML=R.length?R.slice(0,60).map(e=>`<div class="brow" data-d="${esc(e.date)}"><b>${kg(e.kg)} kg</b><span class="meta">${esc(fmt(e.date))}${e.note?' · '+esc(e.note):''}</span><button data-a="del"${bArmed===e.date?' class="warn"':''}>${bArmed===e.date?'¿Seguro? Borrar':'Borrar'}</button></div>`).join('')+(R.length>60?`<p class="legend">Se muestran los 60 más recientes de ${R.length}.</p>`:''):'<p class="empty">Apunta tu peso arriba. Lo ideal es pesarte siempre en las mismas condiciones, por ejemplo por la mañana en ayunas.</p>';
  if(!$('#v-peso').hidden)drawBody();
+ updKcal();
 }
 $('#blist').addEventListener('click',e=>{
  const b=e.target.closest('[data-a="del"]');if(!b)return;
