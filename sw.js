@@ -1,5 +1,5 @@
 // Guarda la app para que funcione sin conexión. Sube el número de versión al cambiar index.html.
-const CACHE = 'mis-entrenos-v14';
+const CACHE = 'mis-entrenos-v15';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/barlow-400.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2',
   'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2'];

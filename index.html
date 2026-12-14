@@ -111,7 +111,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-botto
 .rpe button[aria-pressed=true],#e-int button[aria-pressed=true]{background:var(--h);border-color:var(--h);color:var(--on);box-shadow:none}
 #kc{margin-right:auto;align-self:center;font-weight:700;font-size:16px;line-height:1.2;color:var(--kc)}
 #kc small{display:block;font-weight:500;color:var(--mut);font-size:13px}
-#kcalBox h3{margin-top:22px}
+#kcalBox h3{margin-top:0}
 .bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin:16px -16px 0}
 @media(max-width:560px){#kc{flex-basis:100%;margin:0}#kc:empty{display:none}.bar button{flex:1}}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px)}
@@ -179,6 +179,28 @@ td.r,th.r{text-align:right}
 #bchart text.lv{fill:var(--ink);font-weight:700}
 #bmet button[aria-pressed=true],#brange button[aria-pressed=true],#p-sex button[aria-pressed=true]{background:var(--bdy);border-color:var(--bdy);color:var(--onb)}
 #b-save{background:var(--bdy);border-color:var(--bdy);color:var(--onb)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;margin:16px 0}
+.card>h3{margin:0 0 2px}
+.card h4{font-size:17px;margin:16px 0 8px}
+.card .sub{margin:0 0 12px;font-size:14px;color:var(--mut)}
+.card input,.card textarea,.card select{background:var(--bg)}
+.card .calinfo,.card .tile{background:var(--soft)}
+.how{border:0;padding:0;margin-top:6px}
+.how[open]{padding-bottom:0}
+.how>summary{min-height:36px;font-size:14px;font-weight:600;color:var(--acct);list-style:none;display:inline-flex;gap:6px}
+.how>summary::-webkit-details-marker{display:none}
+.how>summary::before{content:'ⓘ'}
+.how p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+#e-adv{margin-top:4px;background:var(--bg)}
+#e-adv>summary{justify-content:space-between;gap:10px;font-weight:500}
+#e-adv>summary::-webkit-details-marker{display:none}
+#e-adv>summary b{color:var(--ink)}
+#e-adv .chg{flex:none;color:var(--acct);font-weight:700}
+#e-adv[open] .chg{visibility:hidden}
+.more{margin-top:12px}
+.more>summary{justify-content:center;color:var(--acct)}
+.more .tiles{margin-top:4px}
+.warnx{color:var(--bad);font-weight:600}
 details{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
 details[open]{padding-bottom:12px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -241,23 +263,29 @@ body.lock{overflow:hidden}
 </div>
 <div id="exs"></div>
 <div class="adds"><button class="add" id="addEx" aria-haspopup="dialog">+ Añadir ejercicios</button><button class="add" id="addCa" aria-haspopup="dialog">+ Añadir cardio</button></div>
-<div id="kcalBox">
+<div id="kcalBox" class="card">
 <h3>Esfuerzo y calorías</h3>
-<label>Esfuerzo de toda la sesión (1 = nada, 10 = al límite)</label>
+<p class="sub">Se calcula solo con el esfuerzo que marques en cada ejercicio.</p>
+<details id="e-adv"><summary><span id="e-sum"></span><span class="chg">Cambiar</span></summary>
+<label style="margin-top:4px">Esfuerzo de toda la sesión (1 = nada, 10 = al límite)</label>
 <div class="rpe" id="e-rpe" role="group" aria-label="Esfuerzo percibido"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button><button data-v="10">10</button></div>
 <p class="last" id="e-rpeinfo"></p>
 <label style="margin-top:14px">Intensidad de la parte de fuerza</label>
 <div class="seg" id="e-int" role="group" aria-label="Intensidad de la parte de fuerza"><button data-v="suave">Suave</button><button data-v="normal">Normal</button><button data-v="intenso">Intenso</button></div>
 <p class="last" id="e-sug"></p>
-<div class="grid"><div><label for="e-watch">Calorías del reloj (opcional)</label><input id="e-watch" inputmode="numeric" placeholder="Ej. 420" maxlength="5"></div></div>
+</details>
+<div class="grid" style="margin-top:12px"><div><label for="e-watch">Calorías del reloj (opcional)</label><input id="e-watch" inputmode="numeric" placeholder="Ej. 420" maxlength="5"></div></div>
 </div>
+<div class="card">
 <h3>Detalles</h3>
+<p class="sub">Fecha, nombre, duración y notas.</p>
 <div class="grid">
 <div><label for="e-date">Fecha</label><input id="e-date" type="date"></div>
 <div><label for="e-title">Nombre del entreno</label><input id="e-title" placeholder="Ej. Pierna, Empuje…" maxlength="60"></div>
 <div><label for="e-mins">Duración (min)</label><input id="e-mins" inputmode="numeric" placeholder="60" maxlength="4"></div>
 </div>
 <div style="margin-top:12px"><label for="e-notes">Notas</label><textarea id="e-notes" placeholder="Sensaciones, molestias, qué mejorar la próxima vez…"></textarea></div>
+</div>
 <div class="bar">
 <button id="restMini" class="restmini" hidden aria-live="off"></button>
 <span id="kc" aria-live="polite"></span>
@@ -274,7 +302,9 @@ body.lock{overflow:hidden}
 
 <section id="v-peso" hidden>
 <h2>Cuerpo</h2>
-<form id="bform">
+<form id="bform" class="card">
+<h3>Apuntar hoy</h3>
+<p class="sub">Rellena solo lo que hayas medido. Si ese día ya tiene un registro, se completa con los datos nuevos.</p>
 <div class="grid">
 <div><label for="b-date">Fecha</label><input id="b-date" type="date"></div>
 <div><label for="b-kg">Peso (kg)</label><input id="b-kg" inputmode="decimal" placeholder="75,0" maxlength="6"></div>
@@ -289,27 +319,35 @@ body.lock{overflow:hidden}
 <div><label for="b-hip">Cadera</label><input id="b-hip" inputmode="decimal" placeholder="98" maxlength="5"></div>
 </div></details>
 <div style="margin-top:12px"><label for="b-note">Nota</label><input id="b-note" placeholder="En ayunas, después de entrenar…" maxlength="80"></div>
-<p class="legend">Rellena solo lo que hayas medido. Si ese día ya tiene un registro, se completa con los datos nuevos.</p>
-<button class="pri" id="b-save" type="submit">Guardar</button>
+<button class="pri" id="b-save" type="submit" style="margin-top:14px">Guardar</button>
 </form>
+<div class="card">
 <h3>Evolución</h3>
+<p class="sub">Elige qué dato ver y el periodo.</p>
 <div class="chips" id="bmet" aria-label="Dato a mostrar"></div>
 <div class="tiles" id="btiles"></div>
 <div class="chips" id="brange"><button data-r="30">30 días</button><button data-r="90">3 meses</button><button data-r="365">1 año</button><button data-r="0">Todo</button></div>
 <div id="bwrap"><svg id="bchart" height="240" role="img" aria-label="Gráfica de evolución"></svg></div>
+</div>
+<div class="card">
 <h3>Registros</h3>
+<p class="sub">Todo lo que has apuntado, del más reciente al más antiguo.</p>
 <div id="blist"></div>
+</div>
 <h2 class="sec2">Ajustes y datos</h2>
+<div class="card">
 <h3>Tu perfil</h3>
-<p class="legend">Se usa para ajustar las calorías a tu metabolismo. Se guarda solo en este dispositivo.</p>
+<p class="sub">Para ajustar las calorías a tu metabolismo. Se guarda solo en este dispositivo.</p>
 <div class="grid">
 <div><label for="p-born">Año de nacimiento</label><input id="p-born" inputmode="numeric" placeholder="1990" maxlength="4"></div>
 <div><label for="p-height">Altura (cm)</label><input id="p-height" inputmode="numeric" placeholder="175" maxlength="3"></div>
 <div><label>Sexo</label><div class="seg" id="p-sex" role="group" aria-label="Sexo" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-v="h">Hombre</button><button type="button" data-v="m">Mujer</button></div></div>
 </div>
 <p class="legend" id="pinfo"></p>
+</div>
+<div class="card">
 <h3>Copia de seguridad</h3>
-<p class="legend">Tus datos se guardan solo en este dispositivo. Descarga una copia de vez en cuando; con «Importar copia» o «Pegar copia» también puedes traer tus datos de la versión de Claude.</p>
+<p class="sub">Tus datos se guardan solo en este dispositivo. Descarga una copia de vez en cuando; con «Importar copia» o «Pegar copia» también puedes traer tus datos de la versión de Claude.</p>
 <div class="tools">
 <button id="dl">Descargar copia de seguridad</button>
 <label class="btn" for="imp">Importar copia</label><input id="imp" type="file" accept=".json,application/json,text/plain" hidden>
@@ -319,27 +357,44 @@ body.lock{overflow:hidden}
 </div>
 <div id="pasteBox" hidden><textarea id="pasteTxt" placeholder="Pega aquí la copia de seguridad copiada desde la versión de Claude"></textarea><div class="tools" style="margin-top:8px"><button class="pri" id="pasteGo">Importar lo pegado</button><button id="pasteNo">Cancelar</button></div>
 </div>
+</div>
 </section>
 
 <section id="v-progreso" hidden>
 <h2>Progreso</h2>
 <div class="tiles" id="tiles"></div>
-<p class="legend">Las calorías suman lo que apuntas del reloj y, si no lo apuntas, una estimación de la parte de fuerza con el método MET (suave 3,5 · normal 5 · intensa 6), tu peso y el tiempo. Si rellenas tu perfil o tu % de grasa en Cuerpo, se ajusta a tu metabolismo en reposo. Es aproximada y puede variar un 20-30 %.</p>
+<details class="more"><summary>Ver más cifras</summary><div class="tiles" id="tiles2"></div></details>
+<details class="how"><summary>¿Cómo se calculan las calorías?</summary><p>Las calorías suman lo que apuntas del reloj y, si no lo apuntas, una estimación de la parte de fuerza con el método MET (suave 3,5 · normal 5 · intensa 6), tu peso y el tiempo. Si rellenas tu perfil o tu % de grasa en Cuerpo, se ajusta a tu metabolismo en reposo. Es aproximada y puede variar un 20-30 %.</p></details>
+<div class="card">
 <h3>Calendario</h3>
+<p class="sub">Cada cuadrado es un día; el color, lo duro que fue.</p>
 <div class="chips" id="calr"><button data-w="4">1 mes</button><button data-w="16">4 meses</button><button data-w="26">6 meses</button><button data-w="52">1 año</button></div>
 <div class="cal" id="cal" aria-label="Calendario de entrenos"></div>
 <div class="calk" aria-hidden="true"><span><i class="l1"></i>Fácil (1-4)</span><span><i class="l2"></i>Moderado (5-7)</span><span><i class="l3"></i>Duro (8-9)</span><span><i class="l4"></i>Al límite (10)</span><span><i class="l0"></i>Sin marcar</span></div>
 <p class="legend" id="calSum"></p>
+<details class="how"><summary>¿De dónde sale el color?</summary><p>Del esfuerzo (1-10) que marcas en el entreno. Si no lo marcaste, de la intensidad (suave, normal o intenso). Si un día hiciste dos entrenos, se queda con el más duro.</p></details>
 <p class="calinfo" id="calInfo">Toca un día para ver qué hiciste.</p>
+</div>
+<div class="card">
 <h3>Evolución por ejercicio</h3>
+<p class="sub">Elige un ejercicio para ver cómo has ido.</p>
 <select id="exSel" aria-label="Ejercicio"></select>
 <div class="prog" id="prog"></div>
-<h3>Récords personales de fuerza</h3>
+</div>
+<div class="card">
+<h3>Récords</h3>
+<p class="sub">Tus mejores marcas en cada ejercicio.</p>
+<h4>Fuerza</h4>
 <div id="prs"></div>
-<h3>Récords de cardio</h3>
+<h4>Cardio</h4>
 <div id="crs"></div>
+</div>
+<div class="card">
 <h3>Carga de entreno</h3>
+<p class="sub">Cuánto has entrenado cada semana, según esfuerzo y minutos.</p>
 <div id="load"></div>
+<details class="how"><summary>¿Cómo se calcula?</summary><p>Carga = esfuerzo (1-10) × minutos de cada entreno. Cada fila es una semana y la resaltada es la actual. Subir de golpe mucho más de tu media aumenta el riesgo de sobrecarga; mejor ir aumentando poco a poco.</p></details>
+</div>
 </section>
 
 </main>
@@ -690,6 +745,7 @@ function updKcal(){
  $('#e-sug').textContent=!i?'La intensidad se usa para estimar la parte de fuerza.'
   :w.sug?(draft.intensity&&draft.intensity!==w.sug?'Por '+by+', te sugiero intensidad '+INT_TXT[w.sug]+'.':'Sugerida por '+by+(w.sugBy==='rpe'?'.':' comparado con tu media.'))
   :'Marca tu esfuerzo y te sugeriré la intensidad (o, con unos cuantos entrenos más con kilos, la calcularé por tu volumen).';
+ $('#e-sum').innerHTML=(w.rpe?`Esfuerzo <b>${w.rpe}/10</b> <small>(${w.rpeManual?'elegido por ti':'media de tus ejercicios'})</small>`:'Esfuerzo <b>sin marcar</b>')+` · Intensidad <b>${INT_TXT[w.intensity]||'sin marcar'}</b>`;
  const kc=$('#kc');
  if(w.kcalWatch>0){kc.innerHTML='';kc.append(big(w.kcalWatch)+' kcal');const s=document.createElement('small');s.textContent='del reloj';kc.append(s);return}
  const e=estimate(w);kc.textContent='';
@@ -769,8 +825,10 @@ function renderProg(){
  const cm=c30.reduce((t,w)=>t+cardioIn(w,'min'),0),ck=c30.reduce((t,w)=>t+cardioIn(w,'km'),0);
  const kw=L.filter(w=>pd(w.date)>=ws).reduce((t,w)=>t+(kcalOf(w)||0),0),k30=c30.reduce((t,w)=>t+(kcalOf(w)||0),0);
  const tiles=[[L.filter(w=>pd(w.date)>=ws).length,'entrenos esta semana'],[L.filter(w=>(w.date||'').startsWith(m)).length,'entrenos este mes'],[streak,streak===1?'semana seguida':'semanas seguidas'],[big(v30),'kg de volumen en 30 días'],[big(cm),'min de cardio en 30 días'],[kg(ck),'km de cardio en 30 días'],[big(kw),'kcal esta semana'],[big(k30),'kcal en 30 días']];
- const TC=['hero','a','a','a','c','c','k','k'];
- $('#tiles').innerHTML=tiles.map(([n,t],i)=>`<div class="tile ${TC[i]||''}"><div class="big">${n}</div><p>${t}</p></div>`).join('');
+ const TC=['hero','a','a','a','c','c','k','k'],T=([n,t],i)=>`<div class="tile ${TC[i]||''}"><div class="big">${n}</div><p>${t}</p></div>`;
+ const KT=[0,2,6,3],RT=[1,4,5,7];
+ $('#tiles').innerHTML=KT.map(i=>T(tiles[i],i)).join('');
+ $('#tiles2').innerHTML=RT.map(i=>T(tiles[i],i)).join('');
  renderLoad(L,ws);
  renderCal(L,ws);
  // exercises
@@ -784,7 +842,7 @@ function renderProg(){
  const cr=names.filter(k=>ex[k].c).map(k=>{let d=null,t=null,p=null;for(const s of ex[k].s){const m=s.sets.reduce((a,z)=>a+num(z.min),0),km=s.sets.reduce((a,z)=>a+num(z.km),0);if(km>0&&(!d||km>d.v))d={v:km,date:s.date};if(m>0&&(!t||m>t.v))t={v:m,date:s.date};if(km>=1&&m>0&&(!p||m/km<p.v))p={v:m/km,m,km,date:s.date}}return{n:ex[k].name,d,t,p}}).sort((a,b)=>a.n.localeCompare(b.n,'es'));
  $('#crs').innerHTML=cr.length?`<table><thead><tr><th>Ejercicio</th><th class="r">Más distancia</th><th class="r">Más tiempo</th><th class="r">Mejor ritmo</th></tr></thead><tbody>${cr.map(r=>`<tr><td>${esc(r.n)}</td><td class="r">${r.d?kg(r.d.v)+' km':'—'}</td><td class="r">${r.t?esc(mins(r.t.v)):'—'}</td><td class="r">${r.p?esc(pace(r.p.m,r.p.km)):'—'}</td></tr>`).join('')}</tbody></table><p class="legend">El ritmo cuenta solo sesiones de 1 km o más.</p>`:'<p class="empty">Cuando registres cardio con tiempo o distancia, aquí aparecerán tus mejores marcas.</p>';
  const pr=names.filter(k=>!ex[k].c).map(k=>{let best=null,orm=0;for(const s of ex[k].s)for(const z of s.sets){const kk=num(z.kg),r=num(z.reps);if(kk<=0)continue;if(!best||kk>best.kg||(kk===best.kg&&r>best.r))best={kg:kk,r,date:s.date};orm=Math.max(orm,kk*(1+r/30))}return best&&{n:ex[k].name,...best,orm}}).filter(Boolean).sort((a,b)=>a.n.localeCompare(b.n,'es'));
- $('#prs').innerHTML=pr.length?`<table><thead><tr><th>Ejercicio</th><th class="r">Mejor serie</th><th class="r">1RM estimado</th></tr></thead><tbody>${pr.map(p=>`<tr><td>${esc(p.n)}<div class="meta">${esc(fmt(p.date))}</div></td><td class="r">${kg(p.kg)} kg × ${p.r}</td><td class="r">${kg(p.orm)} kg</td></tr>`).join('')}</tbody></table><p class="legend">El 1RM estimado usa la fórmula de Epley: kilos × (1 + reps / 30).</p>`:'<p class="empty">Cuando registres series con kilos, aquí aparecerán tus mejores marcas.</p>';
+ $('#prs').innerHTML=pr.length?`<table><thead><tr><th>Ejercicio</th><th class="r">Mejor serie</th><th class="r">1RM estimado</th></tr></thead><tbody>${pr.map(p=>`<tr><td>${esc(p.n)}<div class="meta">${esc(fmt(p.date))}</div></td><td class="r">${kg(p.kg)} kg × ${p.r}</td><td class="r">${kg(p.orm)} kg</td></tr>`).join('')}</tbody></table><details class="how"><summary>¿Qué es el 1RM?</summary><p>El peso que podrías levantar una sola vez. Se estima con la fórmula de Epley: kilos × (1 + reps / 30).</p></details>`:'<p class="empty">Cuando registres series con kilos, aquí aparecerán tus mejores marcas.</p>';
 }
 /* calendario: cada día, del color de lo duro que fue (el entreno más duro si hubo varios) */
 let calW=ls.get('gym.calw',16),calSel='';if(![4,16,26,52].includes(calW))calW=16;
@@ -811,7 +869,7 @@ function renderCal(L,ws){
  const inR=L.filter(w=>w.date>=A&&w.date<=td),days=new Set(inR.map(w=>w.date)).size;
  const hard=inR.filter(w=>lvl(w)>=3).length;
  const f=inR.reduce((m,w)=>w.date<m?w.date:m,td),wk=calW-Math.floor(Math.round((new Date(f+'T12:00')-new Date(A+'T12:00'))/864e5)/7);
- $('#calSum').textContent=inR.length?`${inR.length} ${inR.length===1?'entreno':'entrenos'} en ${days} ${days===1?'día':'días'} · ${kg(inR.length/Math.max(1,wk))} por semana de media · ${hard} duros o al límite. El color sale de tu esfuerzo; si no lo marcaste, de la intensidad.`:'Sin entrenos en este periodo.';
+ $('#calSum').textContent=inR.length?`${inR.length} ${inR.length===1?'entreno':'entrenos'} en ${days} ${days===1?'día':'días'} · ${kg(inR.length/Math.max(1,wk))} por semana de media · ${hard} duros o al límite.`:'Sin entrenos en este periodo.';
 }
 $('#calr').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;calW=+b.dataset.w;ls.set('gym.calw',calW);renderCal(list(),wkStart(new Date()))});
 $('#cal').addEventListener('click',e=>{
@@ -828,7 +886,7 @@ function renderLoad(L,ws){
  const top=Math.max(...wk.map(x=>x.v))||1,cur=wk[7].v,prev=wk.slice(3,7).map(x=>x.v),avg=prev.reduce((t,v)=>t+v,0)/4;
  const pct=avg>0?Math.round((cur/avg-1)*100):null;
  $('#load').innerHTML=wk.map((x,i)=>`<div class="pr"><span>${esc(x.a.toLocaleDateString('es-ES',{day:'numeric',month:'short'}))}</span><div class="t"><span class="${i===7?'max':''}" style="width:${x.v?Math.max(3,x.v/top*100):0}%"></span></div><b>${big(x.v)}</b></div>`).join('')
-  +`<p class="legend">Carga = esfuerzo (1-10) × minutos de cada entreno; cada fila es una semana y la resaltada es la actual. Esta semana llevas ${big(cur)}${avg>0?`, frente a una media de ${big(avg)} en las 4 anteriores (${pct>=0?'+':''}${pct} %)`:''}. Subir de golpe mucho más de tu media aumenta el riesgo de sobrecarga; mejor ir aumentando poco a poco.</p>`;
+  +`<p class="legend">Esta semana (la resaltada) llevas ${big(cur)}${avg>0?`, frente a una media de ${big(avg)} en las 4 anteriores (${pct>=0?'+':''}${pct} %)`:''}.${pct>=30?' <span class="warnx">Es bastante más que tu media: ve con cuidado.</span>':''}</p>`;
 }
 function drawEx(e){
  $('#prog').classList.toggle('c',!!(e&&e.c));
@@ -886,7 +944,7 @@ const METRICS=[
 ];
 const MK=Object.fromEntries(METRICS.map(m=>[m.k,m]));
 const unit=(m,v)=>m.u==='lpm'?Math.round(v)+' lpm':kg(v)+(m.u==='%'?' %':' '+m.u);
-let bRange=ls.get('gym.brange',90),bArmed=null,bm=ls.get('gym.bm','kg');if(!MK[bm])bm='kg';
+let bAll=false,bRange=ls.get('gym.brange',90),bArmed=null,bm=ls.get('gym.bm','kg');if(!MK[bm])bm='kg';
 const series=k=>[...B.values()].filter(e=>num(e[k])>0).sort((a,b)=>a.date.localeCompare(b.date));
 const bList=()=>series('kg');
 const allBody=()=>[...B.values()].filter(e=>e&&e.date&&METRICS.some(m=>num(e[m.k])>0)).sort((a,b)=>a.date.localeCompare(b.date));
@@ -928,11 +986,12 @@ function renderBody(){
   [L.length>1?sg(m,num(last[bm])-num(first[bm])):'—',L.length>1?'desde '+esc(fmt(first.date)):'desde el inicio']
  ].map(([n,t],i)=>`<div class="tile b${i?'':' hero'}"><div class="big">${n}</div><p>${t}</p></div>`).join('');
  const R=allBody().reverse();
- $('#blist').innerHTML=R.length?R.slice(0,60).map(e=>`<div class="brow" data-d="${esc(e.date)}"><b>${esc(fmt(e.date))}</b><span class="meta">${esc(METRICS.filter(x=>num(e[x.k])>0).map(x=>x.lab(num(e[x.k]))).join(' · '))}${e.note?' · '+esc(e.note):''}</span><button data-a="del"${bArmed===e.date?' class="warn"':''}>${bArmed===e.date?'¿Seguro? Borrar':'Borrar'}</button></div>`).join('')+(R.length>60?`<p class="legend">Se muestran los 60 más recientes de ${R.length}.</p>`:''):'<p class="empty">Apunta tus datos arriba. Lo ideal es medirte siempre en las mismas condiciones, por ejemplo por la mañana en ayunas.</p>';
+ $('#blist').innerHTML=R.length?R.slice(0,bAll?60:5).map(e=>`<div class="brow" data-d="${esc(e.date)}"><b>${esc(fmt(e.date))}</b><span class="meta">${esc(METRICS.filter(x=>num(e[x.k])>0).map(x=>x.lab(num(e[x.k]))).join(' · '))}${e.note?' · '+esc(e.note):''}</span><button data-a="del"${bArmed===e.date?' class="warn"':''}>${bArmed===e.date?'¿Seguro? Borrar':'Borrar'}</button></div>`).join('')+(!bAll&&R.length>5?`<button class="add" data-a="all" style="margin-top:10px">Ver todos (${R.length})</button>`:bAll&&R.length>60?`<p class="legend">Se muestran los 60 más recientes de ${R.length}.</p>`:''):'<p class="empty">Apunta tus datos arriba. Lo ideal es medirte siempre en las mismas condiciones, por ejemplo por la mañana en ayunas.</p>';
  if(!$('#v-peso').hidden)drawBody();
  renderProfile();updKcal();
 }
 $('#blist').addEventListener('click',e=>{
+ if(e.target.closest('[data-a="all"]')){bAll=true;renderBody();return}
  const b=e.target.closest('[data-a="del"]');if(!b)return;
  const d=b.closest('.brow').dataset.d,old=B.get(d);
  if(bArmed!==d){bArmed=d;renderBody();setTimeout(()=>{if(bArmed===d){bArmed=null;renderBody()}},4000);return}
