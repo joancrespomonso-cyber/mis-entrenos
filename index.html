@@ -65,7 +65,6 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-botto
 .set input{text-align:center}
 .set.ok input{border-color:var(--ok);background:var(--soft)}
 .chk[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
-.adds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .ex.cardio{border-left:5px solid var(--acc)}
 .add{width:100%;border-style:dashed;margin-top:4px;background:transparent}
 .empty{color:var(--mut);text-align:center;padding:22px 10px;border:1px dashed var(--line);border-radius:14px}
@@ -133,6 +132,21 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .brow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brow b{font-size:18px}
 .brow .meta{flex:1}
+#pick{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.pk{background:var(--bg);width:100%;max-width:640px;height:92%;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:14px 16px calc(12px + env(safe-area-inset-bottom))}
+@media(min-width:700px){#pick{align-items:center}.pk{border-radius:18px;height:min(86%,820px)}}
+.pkh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pkh h2{margin:0}
+#pk-list{flex:1;overflow-y:auto;margin-top:6px;overscroll-behavior:contain}
+.pkg h3{font-size:18px;margin:16px 0 8px}
+.pki{display:flex;flex-wrap:wrap;gap:8px}
+.pki button{border-radius:999px;background:var(--soft);border-color:transparent;font-weight:500;padding:0 14px}
+.pki button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.pki button[aria-pressed=true]::before{content:'✓ '}
+.pki button.had{opacity:.55}
+.pkf{display:flex;gap:10px;padding-top:12px;border-top:1px solid var(--line);margin-top:8px}
+.pkf button{flex:1}
+body.lock{overflow:hidden}
 [hidden]{display:none!important}
 @media(max-width:600px){table{font-size:13px}.pr{grid-template-columns:4.2em minmax(0,1fr) 8.4em;font-size:14px}}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
@@ -166,7 +180,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <div class="rb"><button data-s="60">1:00</button><button data-s="90">1:30</button><button data-s="120">2:00</button><button data-s="180">3:00</button></div>
 </div>
 <div id="exs"></div>
-<div class="adds"><button class="add" id="addEx">+ Añadir ejercicio</button><button class="add" id="addCa">+ Añadir cardio</button></div>
+<button class="add" id="addEx" aria-haspopup="dialog">+ Añadir ejercicios</button>
 <div id="kcalBox">
 <h3>Esfuerzo y calorías</h3>
 <label>Esfuerzo de toda la sesión (1 = nada, 10 = al límite)</label>
@@ -258,6 +272,14 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 </section>
 
 </main>
+<div id="pick" hidden role="dialog" aria-modal="true" aria-labelledby="pk-t">
+<div class="pk">
+<div class="pkh"><h2 id="pk-t">Añadir ejercicios</h2><button class="ic" id="pk-x" aria-label="Cerrar">✕</button></div>
+<input id="pk-q" type="search" placeholder="Buscar o escribir uno nuevo…" aria-label="Buscar ejercicio" autocomplete="off">
+<div id="pk-list"></div>
+<div class="pkf"><button id="pk-cancel">Cancelar</button><button class="pri" id="pk-ok" disabled>Añadir</button></div>
+</div>
+</div>
 <div id="toast" hidden role="status"></div>
 <datalist id="lib"></datalist>
 
@@ -291,7 +313,19 @@ const TPL={
 };
 const CARDIO=['Cinta de correr','Caminar en cinta','Bicicleta estática','Spinning','Elíptica','Remo (máquina)','Escaladora','Comba','Correr al aire libre','Natación'];
 TPL['Cardio']=['Cinta de correr','Bicicleta estática','Elíptica'];
-const EXTRA=['Hip thrust','Curl martillo','Press francés','Aperturas con mancuernas','Cruce de poleas','Remo con mancuerna','Extensión de cuádriceps','Abductores','Crunch en polea','Elevaciones de piernas','Press Arnold','Pájaros','Peso muerto sumo','Sentadilla búlgara','Press de hombro en máquina'];
+const GROUPS=[
+ ['Pecho',['Press banca','Press banca con mancuernas','Press inclinado con barra','Press inclinado con mancuernas','Press declinado','Press en máquina de pecho','Aperturas con mancuernas','Cruce de poleas','Contractora (pec deck)','Fondos','Flexiones']],
+ ['Espalda',['Dominadas','Jalón al pecho','Remo con barra','Remo con mancuerna','Remo en polea baja','Remo en máquina','Pullover en polea','Peso muerto','Hiperextensiones','Face pull']],
+ ['Hombro',['Press militar','Press de hombro con mancuernas','Press Arnold','Press de hombro en máquina','Elevaciones laterales','Elevaciones frontales','Pájaros','Remo al mentón','Encogimientos']],
+ ['Bíceps',['Curl de bíceps','Curl con barra Z','Curl martillo','Curl en polea','Curl concentrado','Curl predicador']],
+ ['Tríceps',['Extensión de tríceps en polea','Press francés','Extensión de tríceps por encima de la cabeza','Patada de tríceps','Press cerrado','Fondos en banco']],
+ ['Pierna',['Sentadilla','Sentadilla frontal','Sentadilla búlgara','Sentadilla goblet','Prensa','Hack squat','Zancadas','Extensión de cuádriceps','Curl femoral','Peso muerto rumano','Elevación de gemelos','Gemelos sentado']],
+ ['Glúteo',['Hip thrust','Puente de glúteo','Patada de glúteo en polea','Abductores','Aductores','Peso muerto sumo','Step-up']],
+ ['Abdomen',['Plancha','Plancha lateral','Crunch','Crunch en polea','Elevaciones de piernas','Rueda abdominal','Russian twist']],
+ ['Cardio',CARDIO]
+];
+const EXTRA=GROUPS.flatMap(g=>g[1]);
+let CUSTOM=ls.get('gym.custom',[]);if(!Array.isArray(CUSTOM))CUSTOM=[];
 
 let W=new Map(), B=new Map();
 const blank=()=>({date:today(),title:'',notes:'',mins:'',exercises:[]});
@@ -316,7 +350,7 @@ function lastFor(name,skip){
  return null;
 }
 /* Consejo para la próxima vez, con el esfuerzo (1-10) de la serie más dura de la última vez. */
-const DB=/mancuern|lateral|p[aá]jaro|martillo|arnold|apertura/;
+const DB=/mancuern|lateral|p[aá]jaro|martillo|arnold|apertura|goblet|concentrado|patada de tr/;
 const stepFor=(name,kgv)=>DB.test(key(name))?(kgv<10?1:2):2.5;
 function advice(name,l){
  if(!l||l.cardio||!(l.rpe>0))return'';
@@ -356,7 +390,7 @@ async function initStore(){
 /* ---------- editor ---------- */
 $('#tpl').insertAdjacentHTML('beforeend',Object.keys(TPL).map(t=>`<button data-t="${esc(t)}">${esc(t)}</button>`).join(''));
 function fillLib(){
- const names=new Set([...Object.values(TPL).flat(),...EXTRA,...CARDIO]);
+ const names=new Set([...Object.values(TPL).flat(),...EXTRA,...CUSTOM.map(c=>c.name)]);
  for(const w of W.values())for(const x of w.exercises||[])if(x.name)names.add(x.name.trim());
  $('#lib').innerHTML=[...names].sort((a,b)=>a.localeCompare(b,'es')).map(n=>`<option value="${esc(n)}">`).join('');
 }
@@ -409,13 +443,62 @@ $('#tpl').addEventListener('click',e=>{
  for(const ex of TPL[n])if(!have.has(key(ex)))draft.exercises.push(newEx(ex));
  saveDraft();renderEditor();
 });
-$('#addEx').addEventListener('click',()=>{
- draft.exercises.push({name:'',type:'strength',sets:[{kg:'',reps:'',done:false}]});saveDraft();renderEditor();
- const all=document.querySelectorAll('.exn');all[all.length-1]?.focus();
+/* ---------- exercise picker ---------- */
+const fold=t=>key(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+let pkSel=[],pkCur=[];
+function recents(){
+ const c={};
+ for(const w of list())for(const x of w.exercises||[]){const k=key(x.name);if(!k)continue;const r=c[k]||(c[k]={name:x.name.trim(),n:0,last:''});r.n++;if(w.date>r.last)r.last=w.date}
+ const R=Object.values(c).sort((a,b)=>b.n-a.n||b.last.localeCompare(a.last)).slice(0,12).map(r=>r.name);
+ for(const cu of CUSTOM)if(!R.some(n=>key(n)===key(cu.name)))R.push(cu.name);
+ return R;
+}
+function pkRender(){
+ const q=$('#pk-q').value.trim(),fq=fold(q),inW=new Set(draft.exercises.map(x=>key(x.name)));
+ pkCur=[];
+ const chip=n=>{const i=pkCur.push(n)-1,on=pkSel.some(z=>key(z.name)===key(n)),had=inW.has(key(n));
+  return`<button data-k="${i}" aria-pressed="${on}"${had?' class="had" title="Ya está en el entreno"':''}>${esc(n)}</button>`};
+ let h='';
+ if(q){
+  const all=[...new Set([...recents(),...EXTRA])],hit=all.filter(n=>fold(n).includes(fq));
+  if(!all.some(n=>fold(n)===fq))h+=`<div class="pkg"><h3>Nuevo ejercicio</h3><div class="pki"><button data-new="strength">+ «${esc(q)}» de fuerza</button><button data-new="cardio">+ «${esc(q)}» de cardio</button></div></div>`;
+  h+=hit.length?`<div class="pkg"><h3>Resultados</h3><div class="pki">${hit.map(chip).join('')}</div></div>`:'';
+ }else{
+  const rc=recents();
+  if(rc.length)h+=`<div class="pkg"><h3>Tus ejercicios</h3><div class="pki">${rc.map(chip).join('')}</div></div>`;
+  h+=GROUPS.map(([g,L])=>`<div class="pkg"><h3>${esc(g)}</h3><div class="pki">${L.map(chip).join('')}</div></div>`).join('');
+ }
+ $('#pk-list').innerHTML=h;
+ const n=pkSel.length;$('#pk-ok').disabled=!n;$('#pk-ok').textContent=n?'Añadir '+n:'Añadir';
+}
+function pkOpen(){pkSel=[];$('#pk-q').value='';$('#pick').hidden=false;document.body.classList.add('lock');pkRender();$('#pk-list').scrollTop=0;(matchMedia('(pointer:fine)').matches?$('#pk-q'):$('#pk-x')).focus()}
+function pkClose(){$('#pick').hidden=true;document.body.classList.remove('lock');$('#addEx').focus()}
+$('#addEx').addEventListener('click',pkOpen);
+$('#pk-x').addEventListener('click',pkClose);$('#pk-cancel').addEventListener('click',pkClose);
+$('#pick').addEventListener('click',e=>{if(e.target.id==='pick')pkClose()});
+$('#pick').addEventListener('keydown',e=>{if(e.key==='Escape')pkClose()});
+$('#pk-q').addEventListener('input',pkRender);
+$('#pk-q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=$('#pk-list [data-new]')||$('#pk-list [data-k]');if(b&&$('#pk-q').value.trim())b.click()}});
+$('#pk-list').addEventListener('click',e=>{
+ const b=e.target.closest('[data-k],[data-new]');if(!b)return;
+ if(b.dataset.new){
+  const name=$('#pk-q').value.trim().slice(0,60);if(!name)return;
+  const type=b.dataset.new;
+  if(!CUSTOM.some(c=>key(c.name)===key(name))){CUSTOM.push({name,type});ls.set('gym.custom',CUSTOM);fillLib()}
+  if(!pkSel.some(z=>key(z.name)===key(name)))pkSel.push({name,type});
+  $('#pk-q').value='';pkRender();$('#pk-q').focus();return;
+ }
+ const name=pkCur[+b.dataset.k],i=pkSel.findIndex(z=>key(z.name)===key(name));
+ if(i>=0)pkSel.splice(i,1);else pkSel.push({name});
+ pkRender();
 });
-$('#addCa').addEventListener('click',()=>{
- draft.exercises.push({name:'',type:'cardio',sets:[{min:'',km:'',done:false}]});saveDraft();renderEditor();
- const all=document.querySelectorAll('.exn');all[all.length-1]?.focus();
+$('#pk-ok').addEventListener('click',()=>{
+ if(!pkSel.length)return;
+ const first=draft.exercises.length;
+ for(const z of pkSel){const cu=CUSTOM.find(c=>key(c.name)===key(z.name));draft.exercises.push(newEx(z.name,z.type||(cu&&!lastFor(z.name)?cu.type:undefined)))}
+ const n=pkSel.length;saveDraft();pkClose();renderEditor();
+ document.querySelector(`.ex[data-i="${first}"]`)?.scrollIntoView({block:'start'});
+ toast(n===1?'Ejercicio añadido':n+' ejercicios añadidos');
 });
 $('#exs').addEventListener('input',e=>{
  const f=e.target.dataset.f,ex=e.target.closest('.ex');if(!f||!ex)return;
