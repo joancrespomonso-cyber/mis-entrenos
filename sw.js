@@ -1,5 +1,5 @@
 // Guarda la app para que funcione sin conexión. Sube el número de versión al cambiar index.html.
-const CACHE = 'mis-entrenos-v1';
+const CACHE = 'mis-entrenos-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
