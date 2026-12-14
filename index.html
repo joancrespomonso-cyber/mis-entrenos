@@ -64,6 +64,11 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-botto
 #rt{font-family:"Barlow Condensed";font-size:32px;font-weight:700;text-align:right;line-height:1}
 #rest.run #rt{color:var(--acct)}
 #rest.fin #rt{color:var(--bad)}
+.sw{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut);cursor:pointer;min-height:36px}
+.sw input{appearance:none;-webkit-appearance:none;width:44px;min-height:0;height:26px;flex:none;margin:0;padding:0;border:0;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+.sw input::before{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0004;transition:left .15s}
+.sw input:checked{background:var(--acc)}
+.sw input:checked::before{left:21px}
 .ex{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--card)}
 .ex.cardio{background:var(--cdos);border-color:transparent}
 .ex.cardio .exn{color:var(--cdo)}
@@ -231,6 +236,7 @@ body.lock{overflow:hidden}
 <b>Descanso</b>
 <span id="rt" aria-live="polite">0:00</span>
 <div class="rb"><button data-s="60">1:00</button><button data-s="90">1:30</button><button data-s="120">2:00</button><button data-s="180">3:00</button></div>
+<label class="sw"><input type="checkbox" id="restAuto"><span>Iniciar el descanso al marcar una serie con ✓</span></label>
 </div>
 <div id="exs"></div>
 <div class="adds"><button class="add" id="addEx" aria-haspopup="dialog">+ Añadir ejercicios</button><button class="add" id="addCa" aria-haspopup="dialog">+ Añadir cardio</button></div>
@@ -579,7 +585,8 @@ $('#exs').addEventListener('click',e=>{
  const j=b.closest('.set')?+b.closest('.set').dataset.j:-1;
  if(a==='done'){
   const s=x.sets[j];s.done=!s.done;b.setAttribute('aria-pressed',s.done);b.closest('.set').classList.toggle('ok',s.done);
-  if(s.done)startRest(restLen);saveDraft();return;
+  if(s.done&&restAuto){startRest(restLen);toast(`Serie hecha · descanso ${Math.floor(restLen/60)}:${pad(restLen%60)} en marcha`)}
+  saveDraft();return;
  }
  if(a==='adds'){const p=x.sets[x.sets.length-1]||{};x.sets.push(isC(x)?{min:p.min??'',km:p.km??'',done:false}:{kg:p.kg??'',reps:p.reps??'',done:false})}
  if(a==='rms')x.sets.splice(j,1);
@@ -683,7 +690,9 @@ $('#e-watch').addEventListener('input',e=>{draft.watch=e.target.value;saveDraft(
 for(const id of ['#exs','#e-mins','#e-date'])$(id).addEventListener('input',()=>updKcal());
 
 /* ---------- rest timer ---------- */
-let restLen=ls.get('gym.rest',90),restEnd=0,restInt=null;
+let restLen=ls.get('gym.rest',90),restEnd=0,restInt=null,restAuto=ls.get('gym.restauto',true)!==false;
+$('#restAuto').checked=restAuto;
+$('#restAuto').addEventListener('change',e=>{restAuto=e.target.checked;ls.set('gym.restauto',restAuto);if(!restAuto){restEnd=0;clearInterval(restInt);tick()}toast(restAuto?'El descanso empezará al marcar cada serie':'Marcar una serie ya no inicia el descanso')});
 function tick(){
  const r=Math.max(0,Math.ceil((restEnd-Date.now())/1000));
  $('#rt').textContent=Math.floor(r/60)+':'+pad(r%60);
