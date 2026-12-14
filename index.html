@@ -147,6 +147,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .pkf{display:flex;gap:10px;padding-top:12px;border-top:1px solid var(--line);margin-top:8px}
 .pkf button{flex:1}
 body.lock{overflow:hidden}
+.adds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 [hidden]{display:none!important}
 @media(max-width:600px){table{font-size:13px}.pr{grid-template-columns:4.2em minmax(0,1fr) 8.4em;font-size:14px}}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
@@ -180,7 +181,7 @@ body.lock{overflow:hidden}
 <div class="rb"><button data-s="60">1:00</button><button data-s="90">1:30</button><button data-s="120">2:00</button><button data-s="180">3:00</button></div>
 </div>
 <div id="exs"></div>
-<button class="add" id="addEx" aria-haspopup="dialog">+ Añadir ejercicios</button>
+<div class="adds"><button class="add" id="addEx" aria-haspopup="dialog">+ Añadir ejercicios</button><button class="add" id="addCa" aria-haspopup="dialog">+ Añadir cardio</button></div>
 <div id="kcalBox">
 <h3>Esfuerzo y calorías</h3>
 <label>Esfuerzo de toda la sesión (1 = nada, 10 = al límite)</label>
@@ -445,7 +446,8 @@ $('#tpl').addEventListener('click',e=>{
 });
 /* ---------- exercise picker ---------- */
 const fold=t=>key(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-let pkSel=[],pkCur=[];
+let pkSel=[],pkCur=[],pkMode='all';
+const isCardioName=n=>{const cu=CUSTOM.find(c=>key(c.name)===key(n));return cu&&!lastFor(n)?cu.type==='cardio':typeFor(n)==='cardio'};
 function recents(){
  const c={};
  for(const w of list())for(const x of w.exercises||[]){const k=key(x.name);if(!k)continue;const r=c[k]||(c[k]={name:x.name.trim(),n:0,last:''});r.n++;if(w.date>r.last)r.last=w.date}
@@ -460,20 +462,21 @@ function pkRender(){
   return`<button data-k="${i}" aria-pressed="${on}"${had?' class="had" title="Ya está en el entreno"':''}>${esc(n)}</button>`};
  let h='';
  if(q){
-  const all=[...new Set([...recents(),...EXTRA])],hit=all.filter(n=>fold(n).includes(fq));
-  if(!all.some(n=>fold(n)===fq))h+=`<div class="pkg"><h3>Nuevo ejercicio</h3><div class="pki"><button data-new="strength">+ «${esc(q)}» de fuerza</button><button data-new="cardio">+ «${esc(q)}» de cardio</button></div></div>`;
+  const all=[...new Set([...recents(),...EXTRA])].filter(n=>pkMode!=='cardio'||isCardioName(n)),hit=all.filter(n=>fold(n).includes(fq));
+  if(!all.some(n=>fold(n)===fq))h+=`<div class="pkg"><h3>Nuevo ejercicio</h3><div class="pki">${pkMode==='cardio'?'':`<button data-new="strength">+ «${esc(q)}» de fuerza</button>`}<button data-new="cardio">+ «${esc(q)}» de cardio</button></div></div>`;
   h+=hit.length?`<div class="pkg"><h3>Resultados</h3><div class="pki">${hit.map(chip).join('')}</div></div>`:'';
  }else{
-  const rc=recents();
+  const rc=recents().filter(n=>pkMode!=='cardio'||isCardioName(n));
   if(rc.length)h+=`<div class="pkg"><h3>Tus ejercicios</h3><div class="pki">${rc.map(chip).join('')}</div></div>`;
-  h+=GROUPS.map(([g,L])=>`<div class="pkg"><h3>${esc(g)}</h3><div class="pki">${L.map(chip).join('')}</div></div>`).join('');
+  h+=GROUPS.filter(([g])=>pkMode!=='cardio'||g==='Cardio').map(([g,L])=>`<div class="pkg"><h3>${esc(g)}</h3><div class="pki">${L.map(chip).join('')}</div></div>`).join('');
  }
  $('#pk-list').innerHTML=h;
  const n=pkSel.length;$('#pk-ok').disabled=!n;$('#pk-ok').textContent=n?'Añadir '+n:'Añadir';
 }
-function pkOpen(){pkSel=[];$('#pk-q').value='';$('#pick').hidden=false;document.body.classList.add('lock');pkRender();$('#pk-list').scrollTop=0;(matchMedia('(pointer:fine)').matches?$('#pk-q'):$('#pk-x')).focus()}
-function pkClose(){$('#pick').hidden=true;document.body.classList.remove('lock');$('#addEx').focus()}
-$('#addEx').addEventListener('click',pkOpen);
+function pkOpen(mode){pkMode=mode==='cardio'?'cardio':'all';$('#pk-t').textContent=pkMode==='cardio'?'Añadir cardio':'Añadir ejercicios';pkSel=[];$('#pk-q').value='';$('#pick').hidden=false;document.body.classList.add('lock');pkRender();$('#pk-list').scrollTop=0;(matchMedia('(pointer:fine)').matches?$('#pk-q'):$('#pk-x')).focus()}
+function pkClose(){$('#pick').hidden=true;document.body.classList.remove('lock');$(pkMode==='cardio'?'#addCa':'#addEx').focus()}
+$('#addEx').addEventListener('click',()=>pkOpen('all'));
+$('#addCa').addEventListener('click',()=>pkOpen('cardio'));
 $('#pk-x').addEventListener('click',pkClose);$('#pk-cancel').addEventListener('click',pkClose);
 $('#pick').addEventListener('click',e=>{if(e.target.id==='pick')pkClose()});
 $('#pick').addEventListener('keydown',e=>{if(e.key==='Escape')pkClose()});
