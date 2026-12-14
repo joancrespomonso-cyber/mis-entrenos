@@ -55,6 +55,9 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-botto
 .exh{display:flex;gap:8px}
 .exn{font-weight:700;font-size:18px}
 .ic{min-width:44px;padding:0;flex:none}
+.xr{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.xr label{margin:0;font-size:14px}
+.xr select{width:auto;flex:1;max-width:220px}
 .last{margin:6px 2px 8px;font-size:14px;color:var(--mut);min-height:1em}
 .set{display:grid;grid-template-columns:2.4em minmax(0,1fr) minmax(0,1fr) 44px 44px;gap:8px;align-items:center;margin-bottom:6px}
 .set.hd{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:2px}
@@ -70,6 +73,8 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-botto
 .seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
 #kc{margin-right:auto;align-self:center;font-weight:700;font-size:15px;line-height:1.2}
 #kc small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+.bar{flex-wrap:wrap}
+@media(max-width:560px){#kc{flex-basis:100%;margin:0}#kc:empty{display:none}.bar button{flex:1}}
 #kcalBox h3{margin-top:22px}
 .bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:flex-end;margin:16px -16px 0}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
@@ -164,8 +169,9 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <div class="adds"><button class="add" id="addEx">+ Añadir ejercicio</button><button class="add" id="addCa">+ Añadir cardio</button></div>
 <div id="kcalBox">
 <h3>Esfuerzo y calorías</h3>
-<label>¿Cuánto te ha costado? (1 = nada, 10 = al límite)</label>
+<label>Esfuerzo de toda la sesión (1 = nada, 10 = al límite)</label>
 <div class="rpe" id="e-rpe" role="group" aria-label="Esfuerzo percibido"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button><button data-v="10">10</button></div>
+<p class="last" id="e-rpeinfo"></p>
 <label style="margin-top:14px">Intensidad de la parte de fuerza</label>
 <div class="seg" id="e-int" role="group" aria-label="Intensidad de la parte de fuerza"><button data-v="suave">Suave</button><button data-v="normal">Normal</button><button data-v="intenso">Intenso</button></div>
 <p class="last" id="e-sug"></p>
@@ -306,9 +312,27 @@ function summary(x){
 }
 function lastFor(name,skip){
  const k=key(name);if(!k)return null;
- for(const w of list()){if(w.id===skip)continue;const x=(w.exercises||[]).find(e=>key(e.name)===k);if(x&&vSets(x).length)return{date:w.date,sum:summary(x),sets:vSets(x)}}
+ for(const w of list()){if(w.id===skip)continue;const x=(w.exercises||[]).find(e=>key(e.name)===k);if(x&&vSets(x).length)return{date:w.date,sum:summary(x),sets:vSets(x),rpe:num(x.rpe),cardio:isC(x)}}
  return null;
 }
+/* Consejo para la próxima vez, con el esfuerzo (1-10) de la serie más dura de la última vez. */
+const DB=/mancuern|lateral|p[aá]jaro|martillo|arnold|apertura/;
+const stepFor=(name,kgv)=>DB.test(key(name))?(kgv<10?1:2):2.5;
+function advice(name,l){
+ if(!l||l.cardio||!(l.rpe>0))return'';
+ const top=l.sets.reduce((a,z)=>!a||num(z.kg)>num(a.kg)||(num(z.kg)===num(a.kg)&&num(z.reps)>num(a.reps))?z:a,null);
+ const k0=num(top&&top.kg);
+ if(!k0)return l.rpe<=7?'prueba con más repeticiones o añade lastre':l.rpe>=10?'mantén las repeticiones':'intenta una repetición más';
+ if(l.rpe<=7)return'prueba con '+kg(k0+stepFor(name,k0))+' kg';
+ if(l.rpe>=10)return'mantén '+kg(k0)+' kg';
+ return'mantén '+kg(k0)+' kg e intenta una repetición más';
+}
+function lastLine(name,l){
+ if(!l)return'';
+ const a=advice(name,l);
+ return'Última vez, '+fmt(l.date)+': '+l.sum+(l.rpe>0?' · esfuerzo '+l.rpe:'')+(a?' → '+a:'');
+}
+const RPE_OPT=['','10 · ni una más','9 · quedaba 1','8 · quedaban 2','7 · quedaban 3','6 · quedaban 4','5 · sobrado','4','3','2','1'];
 
 /* ---------- storage ---------- */
 function setSub(){
@@ -356,7 +380,8 @@ function exHtml(x,i){
 <div class="exh"><input class="exn" list="lib" placeholder="${c?'Ejercicio de cardio':'Nombre del ejercicio'}" value="${esc(x.name)}" data-f="name" aria-label="Ejercicio ${i+1}">
 <button class="ic" data-a="up" aria-label="Subir ejercicio" ${i?'':'disabled'}>↑</button>
 <button class="ic" data-a="rmx" aria-label="Quitar ejercicio">✕</button></div>
-<p class="last">${l?'Última vez, '+esc(fmt(l.date))+': '+esc(l.sum):''}</p>
+<p class="last">${esc(lastLine(x.name,l))}</p>
+${c?'':`<div class="xr"><label for="xr${i}">Esfuerzo de la serie más dura</label><select id="xr${i}" data-f="rpe">${RPE_OPT.map(o=>{const v=o?o.split(' ')[0]:'';return`<option value="${v}"${String(x.rpe||'')===v?' selected':''}>${o||'Sin marcar'}</option>`}).join('')}</select></div>`}
 <div class="set hd"><span>${H[0]}</span><span>${H[1]}</span><span>${H[2]}</span><span>Hecho</span><span></span></div>
 ${x.sets.map((s,j)=>`<div class="set${s.done?' ok':''}" data-j="${j}"><span class="n">${j+1}</span>
 <input inputmode="decimal" data-f="${F[0]}" value="${esc(s[F[0]])}" placeholder="${c?'30':'0'}" aria-label="${A[0]}${j+1}">
@@ -396,6 +421,7 @@ $('#exs').addEventListener('input',e=>{
  const f=e.target.dataset.f,ex=e.target.closest('.ex');if(!f||!ex)return;
  const x=draft.exercises[+ex.dataset.i];
  if(f==='name')x.name=e.target.value;
+ else if(f==='rpe')x.rpe=e.target.value;
  else x.sets[+e.target.closest('.set').dataset.j][f]=e.target.value;
  saveDraft();
 });
@@ -403,7 +429,7 @@ $('#exs').addEventListener('change',e=>{
  if(e.target.dataset.f!=='name')return;
  const ex=e.target.closest('.ex'),i=+ex.dataset.i,x=draft.exercises[i];
  const l=lastFor(x.name,draft.id);
- ex.querySelector('.last').textContent=l?'Última vez, '+fmt(l.date)+': '+l.sum:'';
+ ex.querySelector('.last').textContent=lastLine(x.name,l);
  if(!vSets(x).length){const t=l?typeFor(x.name):isC(x)?'cardio':typeFor(x.name);if(l||t!==(x.type||'strength')){const n=newEx(x.name,t);x.type=n.type;x.sets=n.sets;saveDraft();renderEditor()}}
 });
 $('#exs').addEventListener('click',e=>{
@@ -429,7 +455,7 @@ $('#save').addEventListener('click',()=>{
  const n=draftNorm(),exs=n.exercises;
  if(!exs.length){toast('Añade al menos un ejercicio con nombre.');return}
  const now=Date.now(),prev=draft.id?W.get(draft.id):null;
- const w={id:draft.id||newId(),date:draft.date||today(),title:String(draft.title||'').trim()||'Entreno',mins:num(draft.mins)||0,notes:String(draft.notes||''),exercises:exs,intensity:n.intensity,rpe:n.rpe,kcalWatch:n.kcalWatch,created:prev?.created||now,updated:now};
+ const w={id:draft.id||newId(),date:draft.date||today(),title:String(draft.title||'').trim()||'Entreno',mins:num(draft.mins)||0,notes:String(draft.notes||''),exercises:exs,intensity:n.intensity,rpe:n.rpe,rpeManual:n.rpeManual,kcalWatch:n.kcalWatch,created:prev?.created||now,updated:now};
  put(w);draft=blank();saveDraft();renderEditor();
  location.hash='historial';toast(prev?'Cambios guardados':'Entreno guardado');
 });
@@ -487,15 +513,19 @@ function kcalTxt(w){
 function draftNorm(){
  const exercises=draft.exercises.map(x=>isC(x)
   ?{name:String(x.name||'').trim(),type:'cardio',sets:x.sets.filter(s=>tnum(s.min)>0||num(s.km)>0).map(s=>({min:Math.round(tnum(s.min)*100)/100,km:num(s.km),done:!!s.done}))}
-  :{name:String(x.name||'').trim(),type:'strength',sets:x.sets.filter(s=>num(s.reps)>0||num(s.kg)>0).map(s=>({kg:num(s.kg),reps:num(s.reps),done:!!s.done}))}).filter(x=>x.name);
+  :{name:String(x.name||'').trim(),type:'strength',...(num(x.rpe)>0?{rpe:Math.round(num(x.rpe))}:{}),sets:x.sets.filter(s=>num(s.reps)>0||num(s.kg)>0).map(s=>({kg:num(s.kg),reps:num(s.reps),done:!!s.done}))}).filter(x=>x.name);
  const base={id:draft.id,date:draft.date||today(),mins:num(draft.mins)||0,exercises};
- const rpe=Math.round(num(draft.rpe))||0,sug=rpeSug(rpe)||suggest(base);
- return{...base,rpe,intensity:draft.intensity||sug||'normal',sug,sugBy:rpe?'rpe':'kg',kcalWatch:Math.round(num(draft.watch))||0};
+ const xr=exercises.filter(x=>num(x.rpe)>0).map(x=>num(x.rpe));
+ const auto=xr.length?Math.round(xr.reduce((a,b)=>a+b,0)/xr.length):0;
+ const manual=Math.round(num(draft.rpe))||0,rpe=manual||auto,sug=rpeSug(rpe)||suggest(base);
+ return{...base,rpe,rpeManual:!!manual,rpeAuto:auto,intensity:draft.intensity||sug||'normal',sug,sugBy:rpe?'rpe':'kg',kcalWatch:Math.round(num(draft.watch))||0};
 }
 function updKcal(){
  const w=draftNorm(),i=strengthInfo(w);
  document.querySelectorAll('#e-int button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===w.intensity));
  document.querySelectorAll('#e-rpe button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===w.rpe));
+ $('#e-rpeinfo').textContent=w.rpeManual?(w.rpeAuto?'Lo has elegido tú (la media de tus ejercicios es '+w.rpeAuto+'). Púlsalo otra vez para volver a la media.':'Lo has elegido tú. Púlsalo otra vez para quitarlo.')
+  :w.rpeAuto?'Calculado con la media de tus ejercicios. Cámbialo si el entreno entero te ha costado más o menos.':'Marca el esfuerzo de cada ejercicio y se calcula solo, o elígelo aquí.';
  const by=w.sugBy==='rpe'?'tu esfuerzo ('+w.rpe+'/10)':'los kilos que mueves por minuto';
  $('#e-sug').textContent=!i?'La intensidad se usa para estimar la parte de fuerza.'
   :w.sug?(draft.intensity&&draft.intensity!==w.sug?'Por '+by+', te sugiero intensidad '+INT_TXT[w.sug]+'.':'Sugerida por '+by+(w.sugBy==='rpe'?'.':' comparado con tu media.'))
@@ -503,7 +533,7 @@ function updKcal(){
  const kc=$('#kc');
  if(w.kcalWatch>0){kc.innerHTML='';kc.append(big(w.kcalWatch)+' kcal');const s=document.createElement('small');s.textContent='del reloj';kc.append(s);return}
  const e=estimate(w);kc.textContent='';
- if(e){kc.append('≈ '+big(e)+' kcal');const s=document.createElement('small');s.textContent=!(num(draft.mins)>0)?'estimación · pon la duración para afinarla':!rmr(w.date)?'estimación · completa tu perfil en Cuerpo para afinarla':'estimación de fuerza';kc.append(s)}
+ if(e){kc.append('≈ '+big(e)+' kcal');const s=document.createElement('small');s.textContent=!(num(draft.mins)>0)?'estimación · pon la duración para afinarla':!rmr(w.date)?'estimación · completa tu perfil (Cuerpo) para afinarla':'estimación de fuerza';kc.append(s)}
  else if(i&&!bodyAt(w.date)){const s=document.createElement('small');s.textContent='Apunta tu peso para estimar calorías';kc.append(s)}
 }
 $('#e-rpe').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;draft.rpe=String(draft.rpe)===b.dataset.v?'':b.dataset.v;saveDraft();updKcal()});
@@ -526,7 +556,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
 let armed=null;
 const sv=v=>v?String(v):'';
 const toDraft=(x,keep)=>isC(x)?{name:x.name,type:'cardio',sets:(x.sets||[]).map(s=>({min:sv(s.min),km:sv(s.km),done:keep&&!!s.done}))}
- :{name:x.name,type:'strength',sets:(x.sets||[]).map(s=>({kg:String(s.kg??''),reps:String(s.reps??''),done:keep&&!!s.done}))};
+ :{name:x.name,type:'strength',rpe:keep&&x.rpe?String(x.rpe):'',sets:(x.sets||[]).map(s=>({kg:String(s.kg??''),reps:String(s.reps??''),done:keep&&!!s.done}))};
 function renderHist(){
  const q=key($('#q').value);
  const all=list().filter(w=>!q||key(w.title).includes(q)||(w.exercises||[]).some(x=>key(x.name).includes(q))||key(w.notes).includes(q));
@@ -549,7 +579,7 @@ $('#hist').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const id=b.closest('.wk').dataset.id,w=W.get(id);if(!w)return;
  const copy=JSON.parse(JSON.stringify(w));
- if(b.dataset.a==='edit'){draft={id,date:copy.date,title:copy.title,notes:copy.notes||'',mins:copy.mins?String(copy.mins):'',intensity:copy.intensity||'',rpe:copy.rpe?String(copy.rpe):'',watch:copy.kcalWatch?String(copy.kcalWatch):'',exercises:copy.exercises.map(x=>toDraft(x,true))};saveDraft();renderEditor();location.hash='registrar'}
+ if(b.dataset.a==='edit'){draft={id,date:copy.date,title:copy.title,notes:copy.notes||'',mins:copy.mins?String(copy.mins):'',intensity:copy.intensity||'',rpe:copy.rpe&&copy.rpeManual!==false?String(copy.rpe):'',watch:copy.kcalWatch?String(copy.kcalWatch):'',exercises:copy.exercises.map(x=>toDraft(x,true))};saveDraft();renderEditor();location.hash='registrar'}
  if(b.dataset.a==='again'){draft={date:today(),title:copy.title,notes:'',mins:'',exercises:copy.exercises.map(x=>toDraft(x,false))};saveDraft();renderEditor();location.hash='registrar';toast('Copiado al entreno de hoy con los mismos valores')}
  if(b.dataset.a==='del'){
   if(armed!==id){armed=id;renderHist();setTimeout(()=>{if(armed===id){armed=null;renderHist()}},4000);return}
