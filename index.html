@@ -72,8 +72,12 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-botto
 .ex{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--card)}
 .ex.cardio{background:var(--cdos);border-color:transparent}
 .ex.cardio .exn{color:var(--cdo)}
-.exh{display:flex;gap:8px}
-.exn{font-weight:700;font-size:18px}
+.exh{display:flex;gap:8px;align-items:flex-start}
+.exn{font-weight:700;font-size:18px;line-height:1.25;resize:none;overflow:hidden;min-height:44px;padding:10px;field-sizing:content}
+.restmini{flex-basis:100%;display:flex;justify-content:center;align-items:center;gap:8px;background:var(--accs);color:var(--acct);border-color:transparent;font-weight:700}
+.restmini[hidden]{display:none}
+.restmini.fin{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.sec2{margin-top:36px;padding-top:20px;border-top:1px solid var(--line)}
 .ic{min-width:44px;padding:0;flex:none}
 .xr{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
 .xr label{margin:0;font-size:14px}
@@ -113,6 +117,8 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-botto
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px)}
 #toast span{flex:1}#toast button{flex:none;background:transparent;color:inherit;border-color:currentColor;min-height:36px}
 #toast[hidden]{display:none}
+#toast{transition:bottom .15s}
+body:has(#restMini:not([hidden])) #toast{bottom:calc(228px + env(safe-area-inset-bottom))}
 .wk{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--card)}
 .wkh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .wkh b{font-size:20px;font-family:"Barlow Condensed",Barlow,sans-serif}
@@ -226,11 +232,6 @@ body.lock{overflow:hidden}
 
 <section id="v-registrar">
 <h2 id="e-head">Nuevo entreno</h2>
-<div class="grid">
-<div><label for="e-date">Fecha</label><input id="e-date" type="date"></div>
-<div><label for="e-title">Nombre del entreno</label><input id="e-title" placeholder="Ej. Pierna, Empuje…" maxlength="60"></div>
-<div><label for="e-mins">Duración (min)</label><input id="e-mins" inputmode="numeric" placeholder="60" maxlength="4"></div>
-</div>
 <div class="chips" id="tpl"><span>Plantillas:</span></div>
 <div id="rest" aria-label="Temporizador de descanso">
 <b>Descanso</b>
@@ -250,8 +251,15 @@ body.lock{overflow:hidden}
 <p class="last" id="e-sug"></p>
 <div class="grid"><div><label for="e-watch">Calorías del reloj (opcional)</label><input id="e-watch" inputmode="numeric" placeholder="Ej. 420" maxlength="5"></div></div>
 </div>
-<div style="margin-top:16px"><label for="e-notes">Notas</label><textarea id="e-notes" placeholder="Sensaciones, molestias, qué mejorar la próxima vez…"></textarea></div>
+<h3>Detalles</h3>
+<div class="grid">
+<div><label for="e-date">Fecha</label><input id="e-date" type="date"></div>
+<div><label for="e-title">Nombre del entreno</label><input id="e-title" placeholder="Ej. Pierna, Empuje…" maxlength="60"></div>
+<div><label for="e-mins">Duración (min)</label><input id="e-mins" inputmode="numeric" placeholder="60" maxlength="4"></div>
+</div>
+<div style="margin-top:12px"><label for="e-notes">Notas</label><textarea id="e-notes" placeholder="Sensaciones, molestias, qué mejorar la próxima vez…"></textarea></div>
 <div class="bar">
+<button id="restMini" class="restmini" hidden aria-live="off"></button>
 <span id="kc" aria-live="polite"></span>
 <button id="cancel">Descartar</button>
 <button class="pri" id="save">Guardar entreno</button>
@@ -291,6 +299,7 @@ body.lock{overflow:hidden}
 <div id="bwrap"><svg id="bchart" height="240" role="img" aria-label="Gráfica de evolución"></svg></div>
 <h3>Registros</h3>
 <div id="blist"></div>
+<h2 class="sec2">Ajustes y datos</h2>
 <h3>Tu perfil</h3>
 <p class="legend">Se usa para ajustar las calorías a tu metabolismo. Se guarda solo en este dispositivo.</p>
 <div class="grid">
@@ -299,14 +308,23 @@ body.lock{overflow:hidden}
 <div><label>Sexo</label><div class="seg" id="p-sex" role="group" aria-label="Sexo" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-v="h">Hombre</button><button type="button" data-v="m">Mujer</button></div></div>
 </div>
 <p class="legend" id="pinfo"></p>
+<h3>Copia de seguridad</h3>
+<p class="legend">Tus datos se guardan solo en este dispositivo. Descarga una copia de vez en cuando; con «Importar copia» o «Pegar copia» también puedes traer tus datos de la versión de Claude.</p>
+<div class="tools">
+<button id="dl">Descargar copia de seguridad</button>
+<label class="btn" for="imp">Importar copia</label><input id="imp" type="file" accept=".json,application/json,text/plain" hidden>
+<button id="copy">Copiar</button>
+<button id="paste">Pegar copia</button>
+<span id="copyMsg"></span>
+</div>
+<div id="pasteBox" hidden><textarea id="pasteTxt" placeholder="Pega aquí la copia de seguridad copiada desde la versión de Claude"></textarea><div class="tools" style="margin-top:8px"><button class="pri" id="pasteGo">Importar lo pegado</button><button id="pasteNo">Cancelar</button></div>
+</div>
 </section>
 
 <section id="v-progreso" hidden>
 <h2>Progreso</h2>
 <div class="tiles" id="tiles"></div>
 <p class="legend">Las calorías suman lo que apuntas del reloj y, si no lo apuntas, una estimación de la parte de fuerza con el método MET (suave 3,5 · normal 5 · intensa 6), tu peso y el tiempo. Si rellenas tu perfil o tu % de grasa en Cuerpo, se ajusta a tu metabolismo en reposo. Es aproximada y puede variar un 20-30 %.</p>
-<h3>Carga de entreno</h3>
-<div id="load"></div>
 <h3>Calendario</h3>
 <div class="chips" id="calr"><button data-w="4">1 mes</button><button data-w="16">4 meses</button><button data-w="26">6 meses</button><button data-w="52">1 año</button></div>
 <div class="cal" id="cal" aria-label="Calendario de entrenos"></div>
@@ -320,17 +338,8 @@ body.lock{overflow:hidden}
 <div id="prs"></div>
 <h3>Récords de cardio</h3>
 <div id="crs"></div>
-<h3>Copia de seguridad</h3>
-<p class="legend">Tus datos se guardan solo en este dispositivo. Descarga una copia de vez en cuando; con «Importar copia» o «Pegar copia» también puedes traer tus datos de la versión de Claude.</p>
-<div class="tools">
-<button id="dl">Descargar copia de seguridad</button>
-<label class="btn" for="imp">Importar copia</label><input id="imp" type="file" accept=".json,application/json,text/plain" hidden>
-<button id="copy">Copiar</button>
-<button id="paste">Pegar copia</button>
-<span id="copyMsg"></span>
-</div>
-<div id="pasteBox" hidden><textarea id="pasteTxt" placeholder="Pega aquí la copia de seguridad copiada desde la versión de Claude"></textarea><div class="tools" style="margin-top:8px"><button class="pri" id="pasteGo">Importar lo pegado</button><button id="pasteNo">Cancelar</button></div>
-</div>
+<h3>Carga de entreno</h3>
+<div id="load"></div>
 </section>
 
 </main>
@@ -473,7 +482,7 @@ function exHtml(x,i){
  const F=c?['min','km']:['kg','reps'],H=c?['Nº','Minutos','Km']:['Serie','Kg','Reps'];
  const A=c?['Minutos, tramo ','Kilómetros, tramo ']:['Kilos, serie ','Repeticiones, serie '];
  return `<section class="ex${c?' cardio':''}" data-i="${i}">
-<div class="exh"><input class="exn" list="lib" placeholder="${c?'Ejercicio de cardio':'Nombre del ejercicio'}" value="${esc(x.name)}" data-f="name" aria-label="Ejercicio ${i+1}">
+<div class="exh"><textarea class="exn" rows="1" enterkeyhint="done" placeholder="${c?'Ejercicio de cardio':'Nombre del ejercicio'}" data-f="name" aria-label="Ejercicio ${i+1}">${esc(x.name)}</textarea>
 <button class="ic" data-a="up" aria-label="Subir ejercicio" ${i?'':'disabled'}>↑</button>
 <button class="ic" data-a="rmx" aria-label="Quitar ejercicio">✕</button></div>
 <p class="last">${esc(lastLine(x.name,l))}</p>
@@ -491,6 +500,7 @@ function renderEditor(){
  $('#e-date').value=draft.date||today();$('#e-title').value=draft.title||'';$('#e-mins').value=draft.mins||'';$('#e-notes').value=draft.notes||'';
  $('#e-head').textContent=draft.id?'Editando entreno':'Nuevo entreno';
  $('#exs').innerHTML=draft.exercises.length?draft.exercises.map(exHtml).join(''):'<p class="empty">Elige una plantilla o añade tu primer ejercicio. Si ya lo hiciste antes, se rellenan los kilos y repeticiones de la última vez.</p>';
+ document.querySelectorAll('#exs .exn').forEach(fitName);
  $('#save').textContent=draft.id?'Guardar cambios':'Guardar entreno';
  $('#e-watch').value=draft.watch||'';
  updKcal();
@@ -564,10 +574,12 @@ $('#pk-ok').addEventListener('click',()=>{
  document.querySelector(`.ex[data-i="${first}"]`)?.scrollIntoView({block:'start'});
  toast(n===1?'Ejercicio añadido':n+' ejercicios añadidos');
 });
+function fitName(t){if(CSS.supports('field-sizing','content'))return;t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
+$('#exs').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('exn')){e.preventDefault();e.target.blur()}});
 $('#exs').addEventListener('input',e=>{
  const f=e.target.dataset.f,ex=e.target.closest('.ex');if(!f||!ex)return;
  const x=draft.exercises[+ex.dataset.i];
- if(f==='name')x.name=e.target.value;
+ if(f==='name'){x.name=e.target.value.replace(/\n/g,' ');fitName(e.target)}
  else if(f==='rpe')x.rpe=e.target.value;
  else x.sets[+e.target.closest('.set').dataset.j][f]=e.target.value;
  saveDraft();
@@ -690,6 +702,7 @@ $('#e-watch').addEventListener('input',e=>{draft.watch=e.target.value;saveDraft(
 for(const id of ['#exs','#e-mins','#e-date'])$(id).addEventListener('input',()=>updKcal());
 
 /* ---------- rest timer ---------- */
+let restSeen=false;
 let restLen=ls.get('gym.rest',90),restEnd=0,restInt=null,restAuto=ls.get('gym.restauto',true)!==false;
 $('#restAuto').checked=restAuto;
 $('#restAuto').addEventListener('change',e=>{restAuto=e.target.checked;ls.set('gym.restauto',restAuto);if(!restAuto){restEnd=0;clearInterval(restInt);tick()}toast(restAuto?'El descanso empezará al marcar cada serie':'Marcar una serie ya no inicia el descanso')});
@@ -697,9 +710,16 @@ function tick(){
  const r=Math.max(0,Math.ceil((restEnd-Date.now())/1000));
  $('#rt').textContent=Math.floor(r/60)+':'+pad(r%60);
  $('#rest').classList.toggle('run',r>0);$('#rest').classList.toggle('fin',r===0&&restEnd>0);
- if(r===0)clearInterval(restInt);
+
+ const m=$('#restMini'),fin=r===0&&restEnd>0,recent=fin&&Date.now()-restEnd<8000;
+ m.hidden=!(r>0||recent)||restSeen;
+ m.classList.toggle('fin',fin);
+ m.innerHTML=r>0?`⏱ Descanso <b>${$('#rt').textContent}</b> · Toca para parar`:'⏱ ¡Descanso terminado! A por la siguiente serie';
+ if(r===0&&!recent)clearInterval(restInt);
 }
 function startRest(s){restLen=s;ls.set('gym.rest',s);restEnd=Date.now()+s*1000;clearInterval(restInt);restInt=setInterval(tick,250);tick()}
+new IntersectionObserver(es=>{restSeen=es[0].isIntersecting;tick()}).observe($('#rest'));
+$('#restMini').addEventListener('click',()=>{restEnd=0;clearInterval(restInt);tick()});
 $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)startRest(+b.dataset.s)});
 
 /* ---------- history ---------- */
